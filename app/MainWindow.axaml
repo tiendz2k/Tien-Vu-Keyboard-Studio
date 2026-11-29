@@ -36,7 +36,9 @@
 
     <Grid RowDefinitions="Auto,*">
       <!-- THANH TREN CUNG (v3.11, kieu AULA Hub): logo + ten app ben trai;
-           ben phai: 5 cham mau chu de, nut Sang/Toi, nut Cai dat -->
+           ben phai: cac cham mau chu de + nut Sang/Toi. (v3.18.5: bo nut
+           Cai dat o thanh tren — chi giu MOT loi vao Cai dat o day thanh
+           ben, theo y Tien "chi hien thi 1 cai thoi".) -->
       <Border Grid.Row="0" Background="{StaticResource PanelTintBrush}" BorderBrush="#24FFFFFF" BorderThickness="0,0,0,1"
               Padding="16,9">
         <Grid ColumnDefinitions="*,Auto">
@@ -54,11 +56,6 @@
               <Path x:Name="TopThemeIcon" Width="16" Height="16" Stretch="Uniform"
                     Stroke="#F4F4F8" StrokeThickness="1.7"
                     Data="M20 13.2A8.5 8.5 0 1 1 10.8 4 6.8 6.8 0 0 0 20 13.2Z" />
-            </Button>
-            <Button x:Name="TopSettingsBtn" Classes="topicon" ToolTip.Tip="Cài đặt">
-              <Path Width="16" Height="16" Stretch="Uniform"
-                    Stroke="#F4F4F8" StrokeThickness="1.7"
-                    Data="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.51 1.7 1.7 0 0 0 1.87-.34l.06-.06A1.7 1.7 0 1 0 19.4 9c.24.6.86 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1Z" />
             </Button>
           </StackPanel>
         </Grid>
@@ -85,7 +82,7 @@
 
           <StackPanel DockPanel.Dock="Bottom" Spacing="10">
             <StackPanel x:Name="SideSettingsHost" Spacing="1" />
-            <TextBlock Text="Tien Vu Keyboard Studio · v3.18.3" FontSize="10.5" Foreground="#6F6C84"
+            <TextBlock Text="Tien Vu Keyboard Studio · v3.18.5" FontSize="10.5" Foreground="#6F6C84"
                        HorizontalAlignment="Center" />
           </StackPanel>
 

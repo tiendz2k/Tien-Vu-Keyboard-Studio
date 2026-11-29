@@ -128,7 +128,9 @@ namespace TienKeyboardStudio3
                     ? "Chế độ Sáng đang được phát triển — hiện mới có ở dạng THẺ XEM TRƯỚC trong Cài đặt → Giao diện chủ đề, chưa áp dụng toàn app."
                     : "Đã về chế độ Tối");
             };
-            TopSettingsBtn.Click += (s, e) => OpenSettings("general");
+            // v3.18.5: da bo nut Cai dat o thanh tren (TopSettingsBtn) —
+            // chi con MOT loi vao panel Cai dat: nut "Cai dat" ghim o
+            // day thanh ben (theo y Tien "chi hien thi 1 cai thoi").
         }
 
         private void RefreshTopDots()
@@ -147,7 +149,6 @@ namespace TienKeyboardStudio3
         {
             { "general", "Cài đặt chung" },
             { "theme", "Giao diện chủ đề" },
-            { "gamesense", "GameSense" },
             { "update", "Cập nhật" },
             { "feedback", "Phản hồi" },
             { "about", "Giới thiệu" },
@@ -157,7 +158,9 @@ namespace TienKeyboardStudio3
         {
             _settingsSections["general"] = BuildGeneralSection();
             _settingsSections["theme"] = BuildThemeSectionReal();
-            _settingsSections["gamesense"] = BuildGameSensePage();
+            // v3.18.5: bo muc GameSense khoi panel Cai dat — GameSense
+            // chi con MOT nha la trang nav rieng (truoc day bi dung hai
+            // lan: trang nav + muc trong panel nay).
             _settingsSections["update"] = BuildUpdateSection();
             _settingsSections["feedback"] = BuildFeedbackSection();
             _settingsSections["about"] = BuildAboutSectionReal();
@@ -167,7 +170,6 @@ namespace TienKeyboardStudio3
             {
                 ("general", "Cài đặt chung"),
                 ("theme", "Giao diện chủ đề"),
-                ("gamesense", "GameSense"),
                 ("update", "Cập nhật"),
                 ("feedback", "Phản hồi"),
                 ("about", "Giới thiệu"),
@@ -328,6 +330,29 @@ namespace TienKeyboardStudio3
             // --- Stage 2: thong ke go phim ---
             _typingStatus = Tb("Chưa bật. Khi bật, app CHỈ ĐẾM số lần nhấn theo vị trí phím (heatmap + WPM) — không ghi nội dung, không ghi chuỗi phím, không lưu lại khi tắt app.", "sub");
             _heatKb = new KeyboardView { Mode = KeyboardMode.Animated, State = _heatState };
+            // v3.18.5: cong tac "Theo doi vi tri phim go" + dong "Phim
+            // vua nhan" chuyen tu the Go phim phan ung ve dung khoi
+            // Thong ke go phim nay (nha chinh cua dong du lieu go
+            // phim) — van lai CUNG dich vu _typing + co _typingOn ma
+            // ReactiveLedPlayer doc qua su kien KeyPositionPressed.
+            var hookRow = SettingRow("Theo dõi vị trí phím gõ",
+                "Dùng cho hiệu ứng Gõ phím phản ứng (trang Hiệu ứng trực tiếp) — chỉ vị trí phím + thời điểm, trong RAM, không ghi nội dung/log",
+                _typingOn, v =>
+                {
+                    _typingOn = v;
+                    if (v) { _typing.Start(); }
+                    else
+                    {
+                        _typing.Stop();
+                        _reactivePlayer.Stop();
+                    }
+                    RefreshTypingLabels();
+                    if (_reactiveStatus != null)
+                        _reactiveStatus.Text = v
+                            ? "Đang theo dõi vị trí phím gõ. Chọn một hiệu ứng rồi gõ thử."
+                            : "Đã tắt theo dõi phím — hiệu ứng gõ không còn nhận phím thật.";
+                });
+            _lastKeyStatus = Tb("Phím vừa nhận: —", "faint");
             var typingCard = Card(V(10,
                 Tb("Thống kê gõ phím (Stage 2)", "h2"),
                 SettingRow("Bật đếm phím", "Hook bàn phím mức thấp, chỉ đếm — không ghi nội dung", false, v =>
@@ -337,6 +362,8 @@ namespace TienKeyboardStudio3
                     else { _typing.Stop(); ShowToast("Đã tắt thống kê gõ phím."); }
                     RefreshTypingLabels();
                 }),
+                hookRow,
+                _lastKeyStatus,
                 _typingStatus,
                 _heatKb));
 
@@ -401,7 +428,7 @@ namespace TienKeyboardStudio3
                 CornerRadius = new CornerRadius(14), ClipToBounds = true,
                 Width = 64, Height = 64, Child = logoImg,
             };
-            var aboutPara = Tb("Phiên bản 3.18.3 — Sửa Ambilight bật mà đèn không đổi theo màn hình và UI báo sai trạng thái: nút bấm nay hiện đúng “Tắt Ambilight” khi đang chạy và quay về “Bật Ambilight” khi dừng — kể cả khi một tính năng stream khác chiếm kênh làm Ambilight tự dừng; dòng trạng thái trên thẻ nay theo trạng thái thật của bộ phát (đang chạy / không chụp được màn hình / không gửi được màu xuống phím) thay vì ghi cứng câu “đang chạy”; vòng chụp–gửi được gia cố để một lỗi chụp hoặc gửi không còn làm Ambilight chết hẳn trong im lặng (trước đây lỗi chỉ vào nhật ký thao tác đang ẩn nên không thấy được). Kèm toàn bộ thay đổi của 3.18.2 — Kết nối không dây thì ẩn luôn các mục Màn hình GIF, Thư viện Online và Widget TFT khỏi thanh bên — không dây chỉ chỉnh đèn phím nên không cần hiện các mục GIF/TFT; cắm cáp là các mục tự hiện lại, còn đang ở trang vừa bị ẩn thì app tự đưa về Tổng quan. Kèm toàn bộ thay đổi của 3.18.1 — Bản vá nóng: bỏ nút “Nạp GIF này lên màn hình TFT” thừa ở thẻ “Phát lên đèn phím — GIF→LED” của trang Thư viện Online — đẩy GIF lên màn TFT chỉ còn ở trang Màn hình GIF, đúng phân chia hai đích nạp. Kèm toàn bộ thay đổi của 3.18.0 — Nạp GIF thủ công tách theo đích: thẻ GIF → đèn phím (trang Per-key) và mục Thêm GIF (trang Màn hình GIF) đều có nút “Nạp GIF từ file…” — chọn thẳng file .gif trên máy (chọn được nhiều file cùng lúc), app chép vào thư viện “Của tôi”, gắn đúng nhóm theo trang đang đứng (đèn LED / màn TFT) và tự nạp/chọn luôn file đầu tiên. Chủ đề Cực quang nay có cặp màu riêng ngọc lục bảo → tím violet, không còn trùng với Nguyên bản. Nút đẩy GIF ở trang Màn hình GIF đổi tên thành “Nạp lên màn TFT” cho rõ đích đến. Thêm hai chủ đề Anime (hồng → xanh dương) và Vũ trụ (chàm sâu → tím) cùng ba hình nền Anime / Kiếm hiệp / Tu tiên. Tách chế độ kết nối: cắm cáp thì đầy đủ tính năng, còn Bluetooth / đầu thu 2.4G chỉ chỉnh đèn phím — stream GIF và đẩy màn TFT sẽ được nhắc cắm cáp, thẻ thiết bị ở Tổng quan hiện rõ chế độ. Chợ plugin có thêm 8 màn chào dữ liệu (Kiếm Hiệp, Tu Tiên, Anime, Vũ Trụ, Tương Lai, Cơ Giáp, Cực Quang, Đại Dương) với nút “Tải & cài” ngay trong panel của thẻ — cài xong bật ở mục Plugin của tôi. Kèm toàn bộ thay đổi của 3.17.1 — Bản vá nóng: sửa lỗi tải bản cập nhật trong app (gói zip lớn trên Google Drive bị tải nhầm thành trang HTML trung gian nên báo sai mã băm SHA-256; nay app tự đi tiếp qua trang đó để lấy đúng file zip). Kèm toàn bộ thay đổi của 3.17.0 — Cập nhật một nút bấm: bấm “Cập nhật ngay” trong Cài đặt → Cập nhật là app tự tải, kiểm băm, đóng, thay bản mới và mở lại (cài đặt và dữ liệu giữ nguyên). Sửa hiệu ứng gõ phím phản ứng không lên đèn trên phím thật (gửi frame mới nhất thay vì bỏ frame khi kênh bận) và thêm dòng “Phím vừa nhận” để tự kiểm chứng. Tách nhóm GIF: trang Màn hình GIF chỉ còn GIF cho màn TFT, GIF dải rộng cho đèn phím nằm ở trang Per-key / Thư viện Online, có nút chuyển nhóm từng GIF. Sửa lỗi gửi màu 0x23 báo “thiết bị không ACK bước Commit” (bắt tay 0xF5 trước phiên, gửi lại Commit khi thiết bị chưa sẵn sàng, bước F0 lỗi không còn làm hỏng cả lần ghi). Widget Đang phát trên TFT bố cục lại: tên bài xuống dưới ảnh bìa, chữ thu nhỏ dần và chạy marquee nếu quá dài, thanh tiến trình và thời gian luôn hiện đủ. Kế thừa: Ambilight + bộ chỉnh màu, Now Playing thật qua SMTC, kho scheme đèn cộng đồng + mã chia sẻ TVKS1, lịch trình đèn theo giờ, đẩy TFT nhanh nhờ cache chuyển đổi; không Dry-run, không công tắc thử nghiệm — mọi thao tác áp dụng trực tiếp xuống phím (các họ khác vẫn định danh bằng probe đọc trước khi ghi); chế độ màu Đơn sắc / Đa sắc; bộ chọn màu tự do; trạng thái đèn được nhớ. F75 Max hỗ trợ đầy đủ; các họ còn lại chưa kiểm chứng trên phần cứng thật.", "sub");
+            var aboutPara = Tb("Phiên bản 3.18.5 — Sắp xếp lại vị trí các mục theo rà soát giao diện (chỉ dời chỗ, không đổi cách hoạt động): bốn thẻ stream ở trang Per-key (GIF → đèn phím, Hiệu ứng thời gian thực, Hiệu ứng gõ phím phản ứng, Ambilight) chuyển sang trang mới “Hiệu ứng trực tiếp” ngay sau Per-key — trang Per-key chỉ còn vẽ màu từng phím và scheme đèn; cả trang Hiệu ứng trực tiếp là tính năng cần cáp nên ẩn hẳn khỏi thanh bên khi không dây như các trang stream khác. Trang “Màn hình GIF” và “Widget TFT” gộp thành một trang “Màn hình TFT” hai mục GIF / Widget. Thư viện Online bỏ thẻ player GIF→LED riêng — bấm dùng một hiệu ứng đã tải là app nạp thẳng vào player GIF→LED chung ở trang Hiệu ứng trực tiếp và chuyển sang trang đó. GameSense chỉ còn một nhà là trang riêng (bỏ bản trùng trong panel Cài đặt). Panel Cài đặt nay chỉ còn MỘT lối vào: nút “Cài đặt” ở đáy thanh bên (bỏ nút bánh răng trùng lặp trên thanh trên cùng). Công tắc “Theo dõi vị trí phím gõ” và dòng “Phím vừa nhận” chuyển từ thẻ gõ phản ứng về khối Thống kê gõ phím trong Cài đặt chung. Mục “Tất cả mẫu được hỗ trợ” ở Tổng quan nay thu gọn mặc định — chỉ còn dòng tóm tắt dạng phân số “Hỗ trợ x/y mẫu” đếm thẳng từ cơ sở dữ liệu mẫu, bấm mũi tên mới xổ ra danh sách theo hãng (tiêu đề từng hãng cũng là phân số hỗ trợ/tổng). Sửa “Áp dụng xuống phím” ở trang Ánh sáng RGB: trước khi áp, app tự tắt nguồn stream đang chạy (ví dụ Ambilight) — trước đây stream 0x20 ghi đè liên tục nên hiệu ứng vừa áp không bao giờ hiện ra — và dòng trạng thái dưới nút nay báo kết quả thật: “Đã áp dụng xuống phím” (kèm ghi chú nếu vừa tắt stream), “Áp dụng thất bại” kèm lý do cụ thể, và “Có thay đổi chưa áp dụng” mỗi khi đổi lại điều khiển đèn; nút gửi màu 0x23 ở trang Per-key cũng tự tắt stream trước khi gửi. Kèm toàn bộ thay đổi của 3.18.4 — Tổng quát hoá quy tắc ẩn tính năng khi không dây: tính năng nào cần cắm cáp USB thì ẩn đi, cắm cáp là hiện trở lại. Trang Theo nhạc nay ẩn hẳn khỏi thanh bên khi không dây (cả hai chế độ gửi của nó là stream 0x20 và feed phổ 0x78); bốn thẻ stream ở trang Per-key (GIF → đèn phím, Hiệu ứng thời gian thực, Hiệu ứng gõ phím phản ứng, Ambilight) và dòng công tắc phản ứng đèn của GameSense cũng ẩn theo — trang Per-key vẫn hiện vì vẽ màu từng phím 0x23 dùng được không dây, trang GameSense vẫn hiện vì dịch vụ GSI và các hành động trên máy tính không cần bàn phím. Đang phát stream mà chế độ chuyển sang không dây thì app dừng ngay nguồn stream đó, không để chạy với thẻ đã ẩn; cắm cáp và quét lại là mọi mục hiện về. Kèm toàn bộ thay đổi của 3.18.3 — Sửa Ambilight bật mà đèn không đổi theo màn hình và UI báo sai trạng thái: nút bấm nay hiện đúng “Tắt Ambilight” khi đang chạy và quay về “Bật Ambilight” khi dừng — kể cả khi một tính năng stream khác chiếm kênh làm Ambilight tự dừng; dòng trạng thái trên thẻ nay theo trạng thái thật của bộ phát (đang chạy / không chụp được màn hình / không gửi được màu xuống phím) thay vì ghi cứng câu “đang chạy”; vòng chụp–gửi được gia cố để một lỗi chụp hoặc gửi không còn làm Ambilight chết hẳn trong im lặng (trước đây lỗi chỉ vào nhật ký thao tác đang ẩn nên không thấy được). Kèm toàn bộ thay đổi của 3.18.2 — Kết nối không dây thì ẩn luôn các mục Màn hình GIF, Thư viện Online và Widget TFT khỏi thanh bên — không dây chỉ chỉnh đèn phím nên không cần hiện các mục GIF/TFT; cắm cáp là các mục tự hiện lại, còn đang ở trang vừa bị ẩn thì app tự đưa về Tổng quan. Kèm toàn bộ thay đổi của 3.18.1 — Bản vá nóng: bỏ nút “Nạp GIF này lên màn hình TFT” thừa ở thẻ “Phát lên đèn phím — GIF→LED” của trang Thư viện Online — đẩy GIF lên màn TFT chỉ còn ở trang Màn hình GIF, đúng phân chia hai đích nạp. Kèm toàn bộ thay đổi của 3.18.0 — Nạp GIF thủ công tách theo đích: thẻ GIF → đèn phím (trang Per-key) và mục Thêm GIF (trang Màn hình GIF) đều có nút “Nạp GIF từ file…” — chọn thẳng file .gif trên máy (chọn được nhiều file cùng lúc), app chép vào thư viện “Của tôi”, gắn đúng nhóm theo trang đang đứng (đèn LED / màn TFT) và tự nạp/chọn luôn file đầu tiên. Chủ đề Cực quang nay có cặp màu riêng ngọc lục bảo → tím violet, không còn trùng với Nguyên bản. Nút đẩy GIF ở trang Màn hình GIF đổi tên thành “Nạp lên màn TFT” cho rõ đích đến. Thêm hai chủ đề Anime (hồng → xanh dương) và Vũ trụ (chàm sâu → tím) cùng ba hình nền Anime / Kiếm hiệp / Tu tiên. Tách chế độ kết nối: cắm cáp thì đầy đủ tính năng, còn Bluetooth / đầu thu 2.4G chỉ chỉnh đèn phím — stream GIF và đẩy màn TFT sẽ được nhắc cắm cáp, thẻ thiết bị ở Tổng quan hiện rõ chế độ. Chợ plugin có thêm 8 màn chào dữ liệu (Kiếm Hiệp, Tu Tiên, Anime, Vũ Trụ, Tương Lai, Cơ Giáp, Cực Quang, Đại Dương) với nút “Tải & cài” ngay trong panel của thẻ — cài xong bật ở mục Plugin của tôi. Kèm toàn bộ thay đổi của 3.17.1 — Bản vá nóng: sửa lỗi tải bản cập nhật trong app (gói zip lớn trên Google Drive bị tải nhầm thành trang HTML trung gian nên báo sai mã băm SHA-256; nay app tự đi tiếp qua trang đó để lấy đúng file zip). Kèm toàn bộ thay đổi của 3.17.0 — Cập nhật một nút bấm: bấm “Cập nhật ngay” trong Cài đặt → Cập nhật là app tự tải, kiểm băm, đóng, thay bản mới và mở lại (cài đặt và dữ liệu giữ nguyên). Sửa hiệu ứng gõ phím phản ứng không lên đèn trên phím thật (gửi frame mới nhất thay vì bỏ frame khi kênh bận) và thêm dòng “Phím vừa nhận” để tự kiểm chứng. Tách nhóm GIF: trang Màn hình GIF chỉ còn GIF cho màn TFT, GIF dải rộng cho đèn phím nằm ở trang Per-key / Thư viện Online, có nút chuyển nhóm từng GIF. Sửa lỗi gửi màu 0x23 báo “thiết bị không ACK bước Commit” (bắt tay 0xF5 trước phiên, gửi lại Commit khi thiết bị chưa sẵn sàng, bước F0 lỗi không còn làm hỏng cả lần ghi). Widget Đang phát trên TFT bố cục lại: tên bài xuống dưới ảnh bìa, chữ thu nhỏ dần và chạy marquee nếu quá dài, thanh tiến trình và thời gian luôn hiện đủ. Kế thừa: Ambilight + bộ chỉnh màu, Now Playing thật qua SMTC, kho scheme đèn cộng đồng + mã chia sẻ TVKS1, lịch trình đèn theo giờ, đẩy TFT nhanh nhờ cache chuyển đổi; không Dry-run, không công tắc thử nghiệm — mọi thao tác áp dụng trực tiếp xuống phím (các họ khác vẫn định danh bằng probe đọc trước khi ghi); chế độ màu Đơn sắc / Đa sắc; bộ chọn màu tự do; trạng thái đèn được nhớ. F75 Max hỗ trợ đầy đủ; các họ còn lại chưa kiểm chứng trên phần cứng thật.", "sub");
             aboutPara.MaxWidth = 640; // cot ngang H() cho chieu rong vo han — gioi han de chu xuong dong trong the
             var aboutTexts = V(4,
                 Tb("Tien Vu Keyboard Studio", "h2"),

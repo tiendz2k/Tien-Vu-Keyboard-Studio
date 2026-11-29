@@ -51,6 +51,20 @@ namespace TienKeyboardStudio3
             return m.StatusKind == 1 && !string.IsNullOrEmpty(m.Family);
         }
 
+        /// <summary>Tong hop phan so cho tieu de muc "Tat ca mau duoc
+        /// ho tro": (Ho tro, Tong) dem thang tu CUNG nguon du lieu ma
+        /// luoi mau ve ra — khong ghi cung con so o giao dien.</summary>
+        public static (int Supported, int Total) Totals(IEnumerable<KeyboardModel> models)
+        {
+            int total = 0, supported = 0;
+            foreach (var m in models ?? Enumerable.Empty<KeyboardModel>())
+            {
+                total++;
+                if (IsSupported(m)) supported++;
+            }
+            return (supported, total);
+        }
+
         /// <summary>Gom theo hang (khong phan biet hoa thuong), hang xep
         /// theo alphabet, mau trong hang giu thu tu cua co so du lieu.</summary>
         public static List<BrandGroup> GroupByBrand(IEnumerable<KeyboardModel> models)

@@ -23,6 +23,30 @@ namespace TienKeyboardStudio3
     // hien. Logic an/hien nam o day (HiddenPages / IsPageHidden);
     // MainWindow.RefreshNavVisibility ap dung len tung nut nav va
     // tu dua ve Tong quan neu trang dang mo vua bi an.
+    //
+    // v3.18.4 — Tong quat hoa quy tac cua Tien ("tinh nang nao can
+    // cam cap USB thi an di khi khong day, cam cap thi hien tro
+    // lai"): MOi be mat chi chay duoc nho kenh stream/man hinh cua
+    // cap deu an o che do Khong day. Trang Theo nhac vao chung tap
+    // trang an (ca hai che do gui chinh cua no la stream 0x20 va
+    // feed pho 0x78). Them tap MUC (section) chi-can-cap cho cac the
+    // nam tren trang hon hop van dung duoc khong day: 4 the stream
+    // 0x20 o trang Per-key (GIF->LED, thoi gian thuc, go phan ung,
+    // Ambilight — the ve mau 0x23 giu nguyen) va dong cong tac phan
+    // ung den cua GameSense (trang do hon hop: dich vu GSI + hanh
+    // dong tren PC van chay khong can phim). Logic thuan:
+    // HiddenSections / IsSectionHidden; MainWindow dang ky tung the
+    // qua RegConnSection va RefreshNavVisibility ap dung cung duong
+    // lam moi voi thanh ben.
+    //
+    // v3.18.5 — Sap xep lai giao dien theo duyet cua Tien: bon the
+    // stream 0x20 o trang Per-key (GIF->LED, thoi gian thuc, go phan
+    // ung, Ambilight) chuyen sang TRANG rieng "Hieu ung truc tiep"
+    // (khoa "live") — ca trang chi-can-cap nen vao CableOnlyPages,
+    // tap muc chi con dong phan ung den cua GameSense. Hai trang
+    // "Man hinh GIF" (gif) va "Widget TFT" (widget) gop thanh mot
+    // trang "Man hinh TFT" (khoa "tft") — cung mot man hinh, cung
+    // dieu kien an (khong man hinh / khong day) nhu hai trang cu.
     // =====================================================================
 
     /// <summary>Che do ket noi cua phien F75 Max dang song.</summary>
@@ -86,13 +110,21 @@ namespace TienKeyboardStudio3
         }
 
         /// <summary>
-        /// Cac khoa trang chi co y nghia khi cam CAP (toan bo la
-        /// GIF/TFT): trang GIF man TFT, Thu vien Online (GIF cho den
-        /// phim + man TFT) va Widget TFT. Trang Per-key KHONG nam
-        /// trong danh sach nay — den phim van chinh duoc khong day,
-        /// cong stream GIF cua no da chan rieng tu v3.18.
+        /// Cac khoa trang chi co y nghia khi cam CAP: trang Man hinh
+        /// TFT (v3.18.5: gop "Man hinh GIF" + "Widget TFT" — cung mot
+        /// man hinh 128x128, cung kenh day 0xFF68), Thu vien Online
+        /// (GIF cho den phim + man TFT), Theo nhac (v3.18.4: ca hai
+        /// che do gui chinh cua trang nhac la stream 0x20 va feed pho
+        /// 0x78 — phat nhac la chiem kenh stream) va Hieu ung truc
+        /// tiep (v3.18.5: bon the stream 0x20 truoc o trang Per-key —
+        /// GIF->LED, thoi gian thuc, go phan ung, Ambilight — nay la
+        /// ca mot trang). Trang Per-key KHONG nam trong danh sach
+        /// nay — den phim van chinh duoc khong day (ve mau 0x23 +
+        /// scheme). Trang GameSense cung KHONG an ca trang: dich vu
+        /// GSI va hanh dong tren PC chay khong can phim — chi an dong
+        /// phan ung den (muc gslighting).
         /// </summary>
-        public static readonly string[] CableOnlyPages = { "gif", "online", "widget" };
+        public static readonly string[] CableOnlyPages = { "tft", "online", "music", "live" };
 
         /// <summary>
         /// Tap khoa trang bi an khoi thanh ben theo che do ket noi:
@@ -106,6 +138,35 @@ namespace TienKeyboardStudio3
         /// <summary>Trang nay co bi an boi che do ket noi khong.</summary>
         public static bool IsPageHidden(ConnectionMode mode, string pageKey)
             => pageKey != null && Array.IndexOf(HiddenPages(mode), pageKey) >= 0;
+
+        // ---- v3.18.4: tap MUC (the/khoi trong trang) chi-can-cap ----
+        // v3.18.5: bon the stream o Per-key da thanh trang "Hieu ung
+        // truc tiep" (an theo TRANG) — tap muc chi con dong phan ung
+        // den cua GameSense, trang hon hop duy nhat con lai.
+
+        /// <summary>Dong cong tac "Phan ung bang den phim" (trang
+        /// GameSense) — phan ung den gui qua stream 0x20; phan con lai
+        /// cua trang (GSI + hanh dong PC) khong can phim.</summary>
+        public const string SectionGsLighting = "gslighting";
+
+        /// <summary>
+        /// Cac khoa muc chi chay duoc khi cam cap, nam tren trang hon
+        /// hop van hien o che do khong day (chi con GameSense).
+        /// </summary>
+        public static readonly string[] CableOnlySections =
+            { SectionGsLighting };
+
+        /// <summary>
+        /// Tap khoa muc bi an theo che do ket noi — cung quy tac voi
+        /// HiddenPages: Khong day an dung CableOnlySections; Cap va
+        /// Unknown khong an gi.
+        /// </summary>
+        public static string[] HiddenSections(ConnectionMode mode)
+            => mode == ConnectionMode.Wireless ? CableOnlySections : Array.Empty<string>();
+
+        /// <summary>Muc nay co bi an boi che do ket noi khong.</summary>
+        public static bool IsSectionHidden(ConnectionMode mode, string sectionKey)
+            => sectionKey != null && Array.IndexOf(HiddenSections(mode), sectionKey) >= 0;
 
         /// <summary>Dong trang thai ngan tren the thiet bi o Tong quan;
         /// null khi Unknown (the giu dong mac dinh cua DeviceCardLine).</summary>

@@ -100,6 +100,21 @@ namespace TienKeyboardStudio3
 
         private readonly Dictionary<string, Control> _pages = new Dictionary<string, Control>();
         private readonly List<(string Key, Button Btn, PathShape Icon)> _nav = new List<(string, Button, PathShape)>();
+        // v3.18.4: cac MUC chi-can-cap da dang ky (hien chi con dong
+        // phan ung den GameSense; bon the stream da thanh trang rieng
+        // o v3.18.5) — RefreshNavVisibility an/hien theo che do ket
+        // noi song, cung duong voi _nav.
+        private readonly List<(string Key, Control Ctl)> _connSections = new List<(string, Control)>();
+
+        /// <summary>v3.18.4: dang ky mot the/khoi chi chay duoc khi
+        /// cam cap (khoa muc cua ConnectionModes) de RefreshNavVisibility
+        /// an o che do Khong day va hien lai khi cam cap. Tra ve chinh
+        /// control de dung ngay trong luc dung trang.</summary>
+        private Control RegConnSection(string key, Control ctl)
+        {
+            _connSections.Add((key, ctl));
+            return ctl;
+        }
         private readonly List<(Button Btn, string Reason)> _writeButtons = new List<(Button, string)>();
         private string _currentPage = "";
 
@@ -255,9 +270,13 @@ namespace TienKeyboardStudio3
             _pages["rgb"] = BuildRgbPage();
             _pages["music"] = BuildMusicPage();
             _pages["gamesense"] = BuildGameSensePage();
-            _pages["gif"] = BuildGifPage();
+            // v3.18.5: "Man hinh GIF" + "Widget TFT" gop thanh mot
+            // trang "Man hinh TFT" (khoa "tft"); bon the stream cua
+            // Per-key thanh trang rieng "Hieu ung truc tiep" ("live").
+            _pages["tft"] = BuildTftPage();
             _pages["online"] = BuildOnlinePage();
             _pages["perkey"] = BuildPerKeyPage();
+            _pages["live"] = BuildLivePage();
             _pages["kbbyv2"] = BuildKbByV2Page();
             _pages["rongyuan"] = BuildRongYuanPage();
             _pages["mchose"] = BuildMchosePage();
@@ -266,7 +285,6 @@ namespace TienKeyboardStudio3
             _pages["dareu"] = BuildDareUPage();
             _pages["aulahub"] = BuildAulaHubPage();
             _pages["store"] = BuildStorePage();
-            _pages["widget"] = BuildWidgetPage();
             _pages["phone"] = BuildPhonePage();
             // v3.11: Cai dat khong con la mot TRANG — la PANEL PHU kieu AULA Hub
             // (mini-sidebar rieng) + thanh tren cung, dung sau khi cac trang co san.
@@ -499,9 +517,10 @@ namespace TienKeyboardStudio3
                 ("rgb", "Ánh sáng RGB", "M8 12 A4 4 0 1 1 16 12 A4 4 0 1 1 8 12 M12 2.5v2 M12 19.5v2 M4.8 4.8l1.4 1.4 M17.8 17.8l1.4 1.4 M2.5 12h2 M19.5 12h2 M4.8 19.2l1.4-1.4 M17.8 6.2l1.4-1.4"),
                 ("music", "Theo nhạc", "M9 18.5V6l11-2v12.5 M3.8 18.5 A2.7 2.7 0 1 1 9.2 18.5 A2.7 2.7 0 1 1 3.8 18.5 M14.8 16.5 A2.7 2.7 0 1 1 20.2 16.5 A2.7 2.7 0 1 1 14.8 16.5"),
                 ("gamesense", "GameSense", "M12 12 m-7.5 0 a7.5 7.5 0 1 0 15 0 a7.5 7.5 0 1 0-15 0 M12 2.5v3.5 M12 18v3.5 M2.5 12H6 M18 12h3.5 M12 12 m-1.7 0 a1.7 1.7 0 1 0 3.4 0 a1.7 1.7 0 1 0-3.4 0"),
-                ("gif", "Màn hình GIF", "M4 4.5 A1.5 1.5 0 0 1 5.5 3h13A1.5 1.5 0 0 1 20 4.5v15a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19.5Z M8.3 10.2 a1.4 1.4 0 1 0 .1 0 M20 16.5 15.5 12 5 21"),
+                ("tft", "Màn hình TFT", "M4 4.5 A1.5 1.5 0 0 1 5.5 3h13A1.5 1.5 0 0 1 20 4.5v15a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19.5Z M8.3 10.2 a1.4 1.4 0 1 0 .1 0 M20 16.5 15.5 12 5 21"),
                 ("online", "Thư viện Online", "M12 12 m-9.5 0 a9.5 9.5 0 1 0 19 0 a9.5 9.5 0 1 0-19 0 M2.5 12h19 M12 2.5c2.9 2.7 4.4 5.9 4.4 9.5s-1.5 6.8-4.4 9.5c-2.9-2.7-4.4-5.9-4.4-9.5S9.1 5.2 12 2.5Z"),
                 ("perkey", "Per-key", "M4 4h4v4H4z M10 4h4v4h-4z M16 4h4v4h-4z M4 10h4v4H4z M10 10h4v4h-4z M16 10h4v4h-4z M4 16h4v4H4z M10 16h4v4h-4z M16 16h4v4h-4z"),
+                ("live", "Hiệu ứng trực tiếp", "M13 2.5 4.8 13.8h6.4L9.6 21.5l8.6-11.8h-6.4Z"),
                 ("kbbyv2", "Họ Sinowealth (kb_by_v2)", "M4 5h16M4 12h16M4 19h16 M7 5v14 M12 5v14 M17 5v14"),
                 ("rongyuan", "Họ RongYuan", "M12 3.5 4 8v8l8 4.5 8-4.5V8Z M12 12 4 8 M12 12l8-4 M12 12v8.5"),
                 ("mchose", "Họ MCHOSE", "M12 21s-7.5-4.6-7.5-10.5A7.5 7.5 0 0 1 19.5 10.5C19.5 16.4 12 21 12 21Z M12 12.8v-5 M9.8 10.2 12 7.8l2.2 2.4"),
@@ -510,7 +529,6 @@ namespace TienKeyboardStudio3
                 ("dareu", "Họ DareU", "M12 3v3 M12 18v3 M3 12h3 M18 12h3 M5.6 5.6l2.1 2.1 M16.3 16.3l2.1 2.1 M18.4 5.6l-2.1 2.1 M7.7 16.3l-2.1 2.1 M12 15.5 A3.5 3.5 0 1 1 12 8.5 A3.5 3.5 0 1 1 12 15.5"),
                 ("aulahub", "Họ AULA Hub", "M4 6.5 A1.5 1.5 0 0 1 5.5 5h13A1.5 1.5 0 0 1 20 6.5v11A1.5 1.5 0 0 1 18.5 19h-13A1.5 1.5 0 0 1 4 17.5Z M7.5 9.5h9 M7.5 13h5"),
                 ("store", "Chợ plugin", "M5.5 8h13l-.9 11.5A1.5 1.5 0 0 1 16.1 21H7.9a1.5 1.5 0 0 1-1.5-1.5L5.5 8Z M8.5 10.5V6.8a3.5 3.5 0 0 1 7 0v3.7"),
-                ("widget", "Widget TFT", "M4.5 15.5 A8.5 8.5 0 1 1 19.5 15.5 M12 15.5 16 10 M12 15.5 m-1.2 0 a1.2 1.2 0 1 0 2.4 0 a1.2 1.2 0 1 0-2.4 0"),
                 ("phone", "Điều khiển từ điện thoại", "M7 2.5h10A1.5 1.5 0 0 1 18.5 4v16A1.5 1.5 0 0 1 17 21.5H7A1.5 1.5 0 0 1 5.5 20V4A1.5 1.5 0 0 1 7 2.5Z M10.3 5.2h3.4"),
             };
             var idle = Color.FromRgb(0xB9, 0xB6, 0xCC);
@@ -535,18 +553,23 @@ namespace TienKeyboardStudio3
         }
 
         // An/hien trang theo nang luc cua model dang chon (quy tac cua Tien:
-        // phim khong co man hinh thi khong hien trang GIF/Widget; per-key chi
+        // phim khong co man hinh thi khong hien trang Man hinh TFT; per-key chi
         // danh cho nen tang F75 Max).
         // v3.18.2: cong them che do ket noi hien song — F75 Max khong day
-        // thi an gif/online/widget du model co man hinh (ConnectionModes).
+        // thi an cac trang chi-can-cap du model co man hinh (ConnectionModes).
+        // v3.18.4: cung ham nay ap dung cho cac MUC chi-can-cap da dang
+        // ky (_connSections) va dung cac player stream dang chay khi
+        // che do chuyen sang Khong day.
+        // v3.18.5: khoa "tft" la trang gop GIF+Widget (cung cong
+        // HasScreen nhu hai trang cu); khoa "live" la trang stream.
         private void RefreshNavVisibility()
         {
             foreach (var (key, btn, _) in _nav)
             {
                 bool show = true;
-                if (key == "gif" || key == "widget") show = _selectedModel.HasScreen;
-                // v3.18.2: khong day thi an han cac muc GIF/TFT (gif,
-                // online, widget) — xem ConnectionModes.HiddenPages.
+                if (key == "tft") show = _selectedModel.HasScreen;
+                // v3.18.2: khong day thi an han cac trang chi-can-cap
+                // (tft, online, music, live) — xem ConnectionModes.HiddenPages.
                 if (ConnectionModes.IsPageHidden(_f75ConnMode, key)) show = false;
                 if (key == "perkey") show = _selectedModel.FullSupport;
                 if (key == "kbbyv2") show = _selectedModel.Family == "kb_by_v2";
@@ -558,8 +581,19 @@ namespace TienKeyboardStudio3
                 if (key == "aulahub") show = _selectedModel.Family == "aulahub";
                 btn.IsVisible = show;
             }
+            // v3.18.4: cac muc chi-can-cap tren trang hon hop (hien
+            // chi con dong phan ung den o GameSense) an/hien theo DUNG
+            // che do song nhu thanh ben.
+            foreach (var (skey, ctl) in _connSections)
+                ctl.IsVisible = !ConnectionModes.IsSectionHidden(_f75ConnMode, skey);
+            // v3.18.4: che do Khong day thi dung ngay moi nguon stream
+            // dang chay tren be mat sap an (Ambilight / thoi gian thuc /
+            // go phan ung / GIF->LED / nhac) qua duong dung chung
+            // ClaimStream — khong de player chay voi the da an. Dung
+            // lai nhieu lan van an toan (cac Stop deu idempotent).
+            if (_f75ConnMode == ConnectionMode.Wireless) ClaimStream(StreamOwner.None);
             if (!_pages.ContainsKey(_currentPage)) return;
-            bool curHidden = (_currentPage == "gif" || _currentPage == "widget") && !_selectedModel.HasScreen
+            bool curHidden = (_currentPage == "tft") && !_selectedModel.HasScreen
                              || _currentPage == "perkey" && !_selectedModel.FullSupport
                              || _currentPage == "kbbyv2" && _selectedModel.Family != "kb_by_v2"
                              || _currentPage == "rongyuan" && _selectedModel.Family != "rongyuan"
@@ -606,8 +640,8 @@ namespace TienKeyboardStudio3
 
         private void OnPageShown(string key)
         {
-            _widgetTimer.IsEnabled = key == "widget";
-            if (key == "widget") { UpdateWeatherLocText(); RenderWidgetFrame(); }
+            _widgetTimer.IsEnabled = key == "tft";
+            if (key == "tft") { UpdateWeatherLocText(); RenderWidgetFrame(); }
             if (key == "store") RefreshMyPlugins();
             if (key == "rongyuan") RefreshRyPage();
             if (key == "mchose") RefreshMcPage();
@@ -615,9 +649,8 @@ namespace TienKeyboardStudio3
             if (key == "witmod") RefreshWmPage();
             if (key == "dareu") RefreshDareUPage();
             if (key == "aulahub") RefreshAulaHubPage();
-            if (key != "perkey") { _ledPlayer?.Stop(); _rtPlayer?.Stop(); }
+            if (key != "live") { _ledPlayer?.Stop(); _rtPlayer?.Stop(); }
             if (key == "perkey") _refreshSchemeList?.Invoke();
-            if (key != "online") _onlineLedPlayer?.Stop();
             if (key != "music" && _musicPlaying) StopMusic();
         }
 
@@ -719,17 +752,30 @@ namespace TienKeyboardStudio3
                 ShowToast("Model đang chọn chưa hỗ trợ ghi xuống phím — chỉ xem trước.");
                 return;
             }
+            var (ok, err) = await RunStepsCoreAsync(title, build);
+            ShowToast(ok ? $"Đã gửi xuống phím: {title}" : "Lỗi: " + err);
+        }
+
+        // v3.18.5 (muc 10): loi chay lenh KHONG toast — tra ket qua
+        // THAT (thanh cong / ly do loi cu the) cho noi goi can phan
+        // hoi rieng tren trang (dong trang thai cua nut "Ap dung
+        // xuong phim" o trang RGB). RunCommandSequence nem exception
+        // khi loi van chuyen/thiet bi — do la tin hieu that duy nhat
+        // duong gui nay co. Gia dinh noi goi da kiem tra _busy +
+        // FullSupport truoc.
+        private async Task<(bool Ok, string Error)> RunStepsCoreAsync(string title, Func<List<F75Protocol.Step>> build)
+        {
             _busy = true;
             try
             {
                 var steps = build();
                 await Task.Run(() => _device.RunCommandSequence(title, steps));
-                ShowToast($"Đã gửi xuống phím: {title}");
+                return (true, null);
             }
             catch (Exception ex)
             {
                 AppendLog("LỖI: " + ex.Message);
-                ShowToast("Lỗi: " + ex.Message);
+                return (false, ex.Message);
             }
             finally { _busy = false; }
         }
@@ -742,6 +788,35 @@ namespace TienKeyboardStudio3
             MarkManualLightingChange();
             return RunStepsAsync("Áp dụng hiệu ứng RGB",
                 () => F75Protocol.BuildLighting(effect, c.R, c.G, c.B, multi, brightUi + 1, speedUi + 1, direction));
+        }
+
+        // v3.18.5 (muc 10): ban ket-qua-that cua ApplyRgbAsync cho
+        // nut Ap dung o trang RGB (dong trang thai + toast theo ket
+        // qua that, khong ghi cung "da gui").
+        private Task<(bool Ok, string Error)> ApplyRgbCoreAsync(int effect, Color c, bool multi, int brightUi, int speedUi, int direction)
+        {
+            MarkManualLightingChange();
+            return RunStepsCoreAsync("Áp dụng hiệu ứng RGB",
+                () => F75Protocol.BuildLighting(effect, c.R, c.G, c.B, multi, brightUi + 1, speedUi + 1, direction));
+        }
+
+        // v3.18.5 (muc 10): dong trang thai duoi nut Ap dung o trang
+        // RGB — chi phan anh ket qua ap THAT gan nhat / thay doi
+        // chua ap; khong bao gio ghi san cau thanh cong.
+        private TextBlock _rgbApplyStatus;
+
+        private void SetRgbApplyResult(bool ok, string detail)
+        {
+            string msg = ok
+                ? "Đã áp dụng xuống phím." + (detail != null ? " " + detail : "")
+                : "Áp dụng thất bại — " + detail;
+            if (_rgbApplyStatus != null) _rgbApplyStatus.Text = msg;
+            ShowToast(msg);
+        }
+
+        private void MarkRgbDirty()
+        {
+            if (_rgbApplyStatus != null) _rgbApplyStatus.Text = "Có thay đổi chưa áp dụng.";
         }
 
         // v3.18: cong che do khong day (quy tac cua Tien) — chi ap
@@ -860,6 +935,22 @@ namespace TienKeyboardStudio3
             stats.Children.Add(s1); Grid.SetColumn(s2, 1); stats.Children.Add(s2); Grid.SetColumn(s3, 2); stats.Children.Add(s3);
 
             var models = BuildModelGrid();
+            // v3.18.5 (muc 9): danh sach mau rat dai (hang tram mau) —
+            // mac dinh THU GON, chi con dong tieu de + phan so tong;
+            // bam mui ten moi xo ra luoi theo hang nhu truoc.
+            models.IsVisible = false;
+            var modelTotals = ModelCatalog.Totals(ModelDatabase.All);
+            var modelsToggle = new Button { Content = "▸" };
+            modelsToggle.Classes.Add("ghost");
+            modelsToggle.Click += (s, e) =>
+            {
+                models.IsVisible = !models.IsVisible;
+                modelsToggle.Content = models.IsVisible ? "▾" : "▸";
+            };
+            var modelsHeader = H(10,
+                Tb("Tất cả mẫu được hỗ trợ", "h2"),
+                Tb("Hỗ trợ " + modelTotals.Supported + "/" + modelTotals.Total + " mẫu", "sub"),
+                modelsToggle);
 
             _logBox = new TextBox
             {
@@ -890,7 +981,7 @@ namespace TienKeyboardStudio3
                 connectCard,
                 heroCard,
                 stats,
-                Tb("Tất cả mẫu được hỗ trợ", "h2"),
+                modelsHeader,
                 models,
                 Tb("“Hỗ trợ” = app dùng được với mẫu đó hôm nay; “Chưa hỗ trợ” = mới có trong danh sách, chưa có driver.", "faint"),
                 logCard);
@@ -959,6 +1050,9 @@ namespace TienKeyboardStudio3
             // ben (an/hien cac muc GIF theo che do) tren cung duong
             // lam moi voi dong che do tren the thiet bi; RefreshNav-
             // Visibility tu dua ve Tong quan neu trang dang mo bi an.
+            // v3.18.4: cung lan lam moi nay ap dung cho trang Theo
+            // nhac, cac muc chi-can-cap va dung player stream khi vua
+            // chuyen sang Khong day.
             RefreshNavVisibility();
             if (max != null)
             {
@@ -1016,7 +1110,7 @@ namespace TienKeyboardStudio3
                 : familyPage != null
                     ? $"{model.Name}: mở trang '{familyPage}' và chạy Nhận diện trước khi ghi."
                     : $"{model.Name}: chế độ XEM TRƯỚC — xem được giao diện/hiệu ứng, chưa ghi xuống phím được.");
-            if ((_currentPage == "gif" || _currentPage == "widget") && !model.HasScreen) ShowPage("home");
+            if ((_currentPage == "tft") && !model.HasScreen) ShowPage("home");
             if (_currentPage == "perkey" && !model.FullSupport) ShowPage("home");
             if (_currentPage == "kbbyv2" && model.Family != "kb_by_v2") ShowPage("home");
             if (_currentPage == "rongyuan" && model.Family != "rongyuan") ShowPage("home");
@@ -1045,9 +1139,8 @@ namespace TienKeyboardStudio3
             foreach (var group in ModelCatalog.GroupByBrand(ModelDatabase.All))
             {
                 var section = new StackPanel { Spacing = 8 };
-                section.Children.Add(H(8,
-                    Tb(group.Brand, "h3"),
-                    Tb("· " + group.Models.Count + " mẫu · " + group.SupportedCount + " hỗ trợ", "faint")));
+                // v3.18.5 (muc 9): tieu de hang cung dang phan so.
+                section.Children.Add(Tb(group.Brand + " · " + group.SupportedCount + "/" + group.Models.Count + " mẫu", "h3"));
                 var wrap = new WrapPanel();
                 foreach (var model in group.Models)
                 {
@@ -2496,6 +2589,7 @@ namespace TienKeyboardStudio3
                     foreach (var p in previews) { p.Multi = _rgb.Multi; p.InvalidateVisual(); }
                     kb.InvalidateVisual();
                     QueuePersistLighting();
+                    MarkRgbDirty();
                     ShowToast(_rgb.Multi
                         ? "Đa sắc: firmware tự rải nhiều màu cho hiệu ứng."
                         : "Đơn sắc: dùng đúng màu đã chọn.");
@@ -2516,6 +2610,7 @@ namespace TienKeyboardStudio3
                 foreach (var p in previews) p.BaseColor = c;
                 kb.InvalidateVisual();
                 QueuePersistLighting();
+                MarkRgbDirty();
             };
             picker.ColorCommitted += c =>
             {
@@ -2529,12 +2624,12 @@ namespace TienKeyboardStudio3
             var bright = new Slider { Minimum = 0, Maximum = 4, Value = _rgb.Brightness, Width = 210 };
             bright.PropertyChanged += (s, e) =>
             {
-                if (e.Property == Slider.ValueProperty) { _rgb.Brightness = bright.Value; QueuePersistLighting(); }
+                if (e.Property == Slider.ValueProperty) { _rgb.Brightness = bright.Value; QueuePersistLighting(); MarkRgbDirty(); }
             };
             var speed = new Slider { Minimum = 0, Maximum = 4, Value = _rgb.Speed, Width = 210 };
             speed.PropertyChanged += (s, e) =>
             {
-                if (e.Property == Slider.ValueProperty) { _rgb.Speed = speed.Value; QueuePersistLighting(); }
+                if (e.Property == Slider.ValueProperty) { _rgb.Speed = speed.Value; QueuePersistLighting(); MarkRgbDirty(); }
             };
             var sliderGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto"), ColumnSpacing = 26 };
             sliderGrid.Children.Add(V(4, Tb("Độ sáng", "sub"), bright));
@@ -2542,12 +2637,30 @@ namespace TienKeyboardStudio3
             Grid.SetColumn(spCol, 1);
             sliderGrid.Children.Add(spCol);
 
-            var (dirSeg, _) = Segmented(new[] { "Phải", "Xuống", "Trái", "Lên" }, _rgb.Direction, i => { _rgb.Direction = i; kb.InvalidateVisual(); QueuePersistLighting(); });
+            var (dirSeg, _) = Segmented(new[] { "Phải", "Xuống", "Trái", "Lên" }, _rgb.Direction, i => { _rgb.Direction = i; kb.InvalidateVisual(); QueuePersistLighting(); MarkRgbDirty(); });
             var dirRow = H(10, Tb("Hướng chạy:", "sub"), dirSeg);
             dirRow.Children[0].VerticalAlignment = VerticalAlignment.Center;
 
+            _rgbApplyStatus = Tb("", "sub");
             var applyBtn = WriteBtn("Áp dụng xuống phím", async () =>
-                await ApplyRgbAsync(_rgb.Effect, _rgb.Brush, _rgb.Multi, (int)_rgb.Brightness, (int)_rgb.Speed, _rgb.Direction));
+            {
+                // v3.18.5 (muc 10): phan hoi THAT ngay tren trang.
+                // 1) Dung stream dang chay truoc — stream 0x20 ghi de
+                // lien tuc, khong dung thi hieu ung vua ap khong thay
+                // duoc (Tien bao "ap dung khong thay gi" khi Ambilight
+                // con chay ngam). 2) Trang thai + toast theo ket qua
+                // gui that (RunStepsCoreAsync), khong ghi cung.
+                if (_busy) { SetRgbApplyResult(false, "Đang bận gửi lệnh trước — đợi một chút rồi thử lại."); return; }
+                if (!_selectedModel.FullSupport) { SetRgbApplyResult(false, "Model đang chọn chưa hỗ trợ ghi xuống phím — chỉ xem trước."); return; }
+                string stoppedStream = StopActiveStream();
+                var (ok, err) = await ApplyRgbCoreAsync(_rgb.Effect, _rgb.Brush, _rgb.Multi, (int)_rgb.Brightness, (int)_rgb.Speed, _rgb.Direction);
+                if (ok)
+                    SetRgbApplyResult(true, stoppedStream != null
+                        ? $"Đã tắt {stoppedStream} đang chạy để hiệu ứng mới hiển thị."
+                        : null);
+                else
+                    SetRgbApplyResult(false, err);
+            });
             applyBtn.HorizontalAlignment = HorizontalAlignment.Left;
 
             // --- v3.15: lich trinh den theo gio ---
@@ -2581,7 +2694,8 @@ namespace TienKeyboardStudio3
                     Tb("Màu chính", "h3"), colorRow,
                     sliderGrid,
                     dirRow,
-                    applyBtn)),
+                    applyBtn,
+                    _rgbApplyStatus)),
                 schedCard);
             return Scroll(root);
         }
@@ -2615,6 +2729,7 @@ namespace TienKeyboardStudio3
             SelectEffectVisual(idx, previews, cards);
             if (_homeFxValue != null) _homeFxValue.Text = EffectFriendlyNames[idx];
             QueuePersistLighting();
+            MarkRgbDirty(); // v3.18.5 (muc 10): doi hieu ung = co thay doi chua ap
         }
 
         private static void SelectEffectVisual(int idx, List<EffectPreview> previews, List<Border> cards)
@@ -2870,7 +2985,7 @@ namespace TienKeyboardStudio3
             catch { }
         }
 
-        // ================= TRANG 4: MAN HINH GIF =================
+        // ================= TRANG 4: MAN HINH TFT (GIF + WIDGET) =================
         private sealed class GifItem
         {
             public GifEntry Entry;
@@ -2925,7 +3040,27 @@ namespace TienKeyboardStudio3
             _gifKindCache.Remove(path);
         }
 
-        private Control BuildGifPage()
+        // ================= TRANG 4: MAN HINH TFT =================
+        // v3.18.5: hai trang cu "Man hinh GIF" (gif) va "Widget TFT"
+        // (widget) GOP thanh mot trang "Man hinh TFT" (khoa "tft") —
+        // cung mot man hinh 128x128, cung kenh day, cung dieu kien
+        // an (model khong man hinh / khong day). Noi dung giu nguyen
+        // hai muc: GIF (BuildGifSection) va Widget (BuildWidgetSection).
+        private Control BuildTftPage()
+        {
+            var root = V(14,
+                Tb("Màn hình TFT", "h1"),
+                Tb("Một màn hình 128×128 trên phím với hai loại nội dung — GIF và widget — cùng đẩy qua kênh màn hình, cần cáp USB-C.", "sub"),
+                Tb("GIF", "h2"),
+                BuildGifSection(),
+                Tb("Widget", "h2"),
+                BuildWidgetSection());
+            return Scroll(root);
+        }
+
+        // ---------- Muc GIF cua trang Man hinh TFT (nguyen noi dung
+        // trang "Man hinh GIF" cu) ----------
+        private Control BuildGifSection()
         {
             var kbState = new RgbAnimState { Brush = Color.FromRgb(0x7C, 0x3A, 0xED) };
             var kb = new KeyboardView { Mode = KeyboardMode.Screen, State = kbState };
@@ -3095,7 +3230,7 @@ namespace TienKeyboardStudio3
                     SetGifKindOverride(_selectedGif.FilePath, GifKind.Led);
                     _selectedGif = null;
                     RefreshGifGrid();
-                    ShowToast($"Đã chuyển “{nm}” sang nhóm đèn LED — dùng ở trang Per-key (GIF → đèn phím) nhé.");
+                    ShowToast($"Đã chuyển “{nm}” sang nhóm đèn LED — dùng ở trang Hiệu ứng trực tiếp (GIF → đèn phím) nhé.");
                 }));
             var topGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,300"), ColumnSpacing = 14 };
             topGrid.Children.Add(Card(kb, 14));
@@ -3116,8 +3251,7 @@ namespace TienKeyboardStudio3
                 GhostBtn("Thêm từ TikTok", async () => await AddFromTikTokAsync(tiktokBox, tiktokStatus, () => tiktokTarget)),
                 GhostBtn(FfmpegTools.EssentialsNote, async () => await DownloadFfmpegToolAsync(tiktokStatus)));
 
-            var root = V(14,
-                Tb("Màn hình GIF", "h1"),
+            var root = V(12,
                 Tb("GIF được chuẩn hoá về 128×128 rồi phát trên màn hình TFT của phím.", "sub"),
                 topGrid,
                 Tb("Thư viện GIF", "h2"),
@@ -3130,7 +3264,7 @@ namespace TienKeyboardStudio3
                     tiktokRow,
                     Tb("Lấy GIF từ link TikTok là tính năng thử nghiệm (qua dịch vụ phân giải công khai) — có thể lỗi khi TikTok đổi cơ chế.", "faint"),
                     tiktokStatus)));
-            return Scroll(root);
+            return root;
         }
 
         private Func<GifItem, Task> _applyGifSelection;
@@ -3481,7 +3615,7 @@ namespace TienKeyboardStudio3
                 {
                     RefreshGifGrid();
                     ShowToast($"Đã thêm {added} mục vào thư viện GIF.");
-                    if (_currentPage != "gif" && _selectedModel.HasScreen) ShowPage("gif");
+                    if (_currentPage != "tft" && _selectedModel.HasScreen) ShowPage("tft");
                 }
             }
             catch (Exception ex) { ShowToast("Kéo-thả lỗi: " + ex.Message); }
@@ -3647,10 +3781,43 @@ namespace TienKeyboardStudio3
         }
 
         private readonly LedPlayer _ledPlayer = new LedPlayer();
-        private readonly LedPlayer _onlineLedPlayer = new LedPlayer();
         private readonly RealtimeLedPlayer _rtPlayer = new RealtimeLedPlayer();
         private readonly AmbilightPlayer _ambiPlayer = new AmbilightPlayer();
         private readonly ReactiveLedPlayer _reactivePlayer = new ReactiveLedPlayer();
+
+        // v3.18.5: trang thai cua the GIF->LED dung CHUNG — the o
+        // trang Hieu ung truc tiep dung cac field nay; Thu vien Online
+        // nap GIF da tai vao cung player qua LoadLedFileAsync.
+        private RgbAnimState _ledState;
+        private KeyboardView _ledKb;
+        private TextBlock _ledInfo;
+        private string _ledPath;
+
+        /// <summary>v3.18.5: nap mot muc GIF vao player GIF->LED chung
+        /// (trang Hieu ung truc tiep) — duong dung cho ca bo chon file
+        /// cuc bo (qua GifItem) lan file da tai tu Thu vien Online
+        /// (qua duong dan thang, LoadLedFileAsync).</summary>
+        private async Task<bool> LoadLedItemAsync(GifItem item)
+            => await LoadLedFileAsync(ResolveGifPath(item), item.Entry.Name);
+
+        private async Task<bool> LoadLedFileAsync(string path, string displayName)
+        {
+            if (_ledState == null || _ledKb == null || _ledInfo == null) return false;
+            try
+            {
+                _ledPath = path;
+                _ledInfo.Text = "Đang chuyển GIF thành frame đèn phím…";
+                var anim = await Task.Run(() => GifLedConverter.Convert(path, _gifBlackLevel, _gifBrightness));
+                _ledPlayer.Load(anim, _ledState, _ledKb);
+                _ledInfo.Text = $"“{displayName}”: {anim.SourceWidth}×{anim.SourceHeight}, {anim.SourceFrames} frame gốc → {anim.Frames.Count} frame LED. Bấm Phát để xem trong app (~17fps khi chạy lên phím).";
+                return true;
+            }
+            catch (Exception ex)
+            {
+                if (_ledInfo != null) _ledInfo.Text = "Lỗi chuyển GIF: " + ex.Message;
+                return false;
+            }
+        }
 
         // ================= v3.15: DIEU PHOI STREAM 0x20 =================
         // Mot chu stream tai mot thoi diem (DESIGN §0.1): player nao
@@ -3662,11 +3829,35 @@ namespace TienKeyboardStudio3
         private void ClaimStream(StreamOwner owner)
         {
             _streamOwner = owner;
-            if (owner != StreamOwner.Gif) { _ledPlayer.Stop(); _onlineLedPlayer.Stop(); }
+            if (owner != StreamOwner.Gif) { _ledPlayer.Stop(); }
             if (owner != StreamOwner.Realtime) _rtPlayer.Stop();
             if (owner != StreamOwner.Ambilight) _ambiPlayer.Stop();
             if (owner != StreamOwner.Reactive) _reactivePlayer.Stop();
             if (owner != StreamOwner.Music && _musicPlaying) StopMusic();
+        }
+
+        // v3.18.5 (muc 10): ten hien thi cua chu stream + dung moi
+        // nguon stream dang chay. Stream 0x20 ghi de den lien tuc —
+        // khong dung thi hieu ung firmware / mau 0x23 vua ap khong
+        // bao gio thay duoc (chinh la "ap dung ma khong thay gi" ma
+        // Tien bao: Ambilight con chay ngam). Tra ve ten nguon vua
+        // dung de noi vao cau thong bao; null neu khong co stream.
+        private static string StreamOwnerName(StreamOwner o) => o switch
+        {
+            StreamOwner.Gif => "GIF → đèn phím",
+            StreamOwner.Realtime => "Hiệu ứng thời gian thực",
+            StreamOwner.Music => "Theo nhạc",
+            StreamOwner.Ambilight => "Ambilight",
+            StreamOwner.Reactive => "Hiệu ứng gõ phím phản ứng",
+            _ => "hiệu ứng stream",
+        };
+
+        private string StopActiveStream()
+        {
+            if (_streamOwner == StreamOwner.None) return null;
+            string name = StreamOwnerName(_streamOwner);
+            ClaimStream(StreamOwner.None);
+            return name;
         }
 
         // v3.15: bo phat AMBILIGHT — chup man hinh chinh (GDI) -> lay
@@ -3944,12 +4135,12 @@ namespace TienKeyboardStudio3
         // ================= TRANG 5: THU VIEN ONLINE =================
         private Control BuildOnlinePage()
         {
-            _onlineLedPlayer.Exp = _exp;
-            _onlineLedPlayer.Log = AppendLog;
-            _onlineLedPlayer.Claim = () => { ClaimStream(StreamOwner.Gif); _ledPlayer.Stop(); };
-            var ledState = new RgbAnimState { Brush = Color.FromRgb(0x7C, 0x3A, 0xED), Brightness = 3 };
-            var ledKb = new KeyboardView { Mode = KeyboardMode.Animated, State = ledState };
-            var ledStatus = Tb("Chọn một hiệu ứng đã tải bên dưới để chuyển thành đèn từng phím. Hiệu ứng chưa tải thì bấm “Tải về” trước (tải một lần, dùng mãi về sau).", "sub");
+            // v3.18.5: Thu vien Online khong con player GIF->LED rieng
+            // (_onlineLedPlayer da nghi) — bam "Dung hieu ung nay" tren
+            // the da tai la nap thang vao player GIF->LED CHUNG o trang
+            // Hieu ung truc tiep (LoadLedFileAsync) roi chuyen sang
+            // trang do; trang nay chi con catalogue + tai/xoa.
+            var ledStatus = Tb("Bấm “Dùng hiệu ứng này” trên một hiệu ứng đã tải để phát lên đèn phím ở trang Hiệu ứng trực tiếp. Hiệu ứng chưa tải thì bấm “Tải về” trước (tải một lần, dùng mãi về sau).", "sub");
             OnlineGifItem selectedItem = null;
             string selectedPath = null;
 
@@ -3959,10 +4150,23 @@ namespace TienKeyboardStudio3
             try { catalog = OnlineCatalog.LoadCatalog(); }
             catch (Exception ex) { catalog = new List<OnlineGifItem>(); AppendLog("Lỗi đọc catalog online: " + ex.Message); }
 
-            async Task SelectOnlineAsync(OnlineGifCard card)
+            void SelectOnline(OnlineGifCard card)
             {
                 foreach (var o in cards) o.SetSelected(ReferenceEquals(o, card));
                 selectedItem = card.Item;
+                try { selectedPath = OnlineCatalog.ResolvePath(card.Item); }
+                catch { selectedPath = null; }
+                ledStatus.Text = selectedPath == null
+                    ? $"“{card.Item.Name}” chưa được tải về — bấm nút “Tải về” trên thẻ của hiệu ứng để tải từ Drive của dự án trước nhé."
+                    : $"“{card.Item.Name}” đã tải sẵn — bấm “Dùng hiệu ứng này” trên thẻ để phát lên đèn phím ở trang Hiệu ứng trực tiếp.";
+            }
+
+            // v3.18.5: hanh dong PHAT cua the online — nap file da tai
+            // vao player GIF->LED chung (cung duong LoadLedItemAsync
+            // cua file cuc bo) roi chuyen sang trang Hieu ung truc tiep.
+            async Task PlayOnlineAsync(OnlineGifCard card)
+            {
+                SelectOnline(card);
                 try
                 {
                     string path = OnlineCatalog.ResolvePath(card.Item);
@@ -3973,10 +4177,13 @@ namespace TienKeyboardStudio3
                     }
                     selectedPath = path;
                     ledStatus.Text = $"Đang chuyển “{card.Item.Name}” thành đèn phím…";
-                    var anim = await Task.Run(() => GifLedConverter.Convert(path));
-                    _onlineLedPlayer.Load(anim, ledState, ledKb);
-                    ledStatus.Text = $"“{card.Item.Name}”: GIF gốc {anim.SourceWidth}×{anim.SourceHeight}, {anim.SourceFrames} frame → đã chuyển thành {anim.Frames.Count} frame đèn phím. Bấm Phát để xem trong app.";
-                    AppendLog($"Online: đã chuyển LED “{card.Item.Name}” từ file đã tải ({anim.Frames.Count} frame).");
+                    bool ok = await LoadLedFileAsync(path, card.Item.Name);
+                    if (ok)
+                    {
+                        AppendLog($"Online: đã nạp LED “{card.Item.Name}” từ file đã tải vào player chung (trang Hiệu ứng trực tiếp).");
+                        ShowPage("live");
+                    }
+                    else ledStatus.Text = "Chuyển thất bại — xem dòng trạng thái ở thẻ GIF → đèn phím (trang Hiệu ứng trực tiếp) để biết chi tiết.";
                 }
                 catch (Exception ex)
                 {
@@ -3998,7 +4205,7 @@ namespace TienKeyboardStudio3
                     card.FinishDownload();
                     AppendLog($"Online: đã tải “{card.Item.Name}” ({OnlineCatalogCore.FormatSize(card.Item.Size)}) vào bộ nhớ đệm.");
                     ShowToast($"Đã tải xong “{card.Item.Name}”.");
-                    _ = SelectOnlineAsync(card);
+                    SelectOnline(card);
                 }
                 catch (Exception ex)
                 {
@@ -4012,8 +4219,8 @@ namespace TienKeyboardStudio3
             foreach (var item in catalog)
             {
                 var card = new OnlineGifCard(item) { Margin = new Thickness(0, 0, 10, 10) };
-                card.SelectedChanged += c => _ = SelectOnlineAsync(c);
-                card.UseClicked += c => _ = SelectOnlineAsync(c);
+                card.SelectedChanged += c => SelectOnline(c);
+                card.UseClicked += c => _ = PlayOnlineAsync(c);
                 card.DownloadClicked += c => _ = DownloadOnlineAsync(c);
                 card.DeleteClicked += c =>
                 {
@@ -4057,36 +4264,13 @@ namespace TienKeyboardStudio3
             }
             search.TextChanged += (s, e) => ApplyFilter();
 
-            var playBtn = GhostBtn("Phát / Dừng", () =>
-            {
-                if (_onlineLedPlayer.Anim == null) { ShowToast("Hãy chọn một hiệu ứng đã tải trước nhé."); return; }
-                if (_onlineLedPlayer.Timer.IsEnabled) _onlineLedPlayer.Stop();
-                else _onlineLedPlayer.Play();
-            });
-            var sendBtn = GhostBtn("Chạy lên đèn phím", () =>
-            {
-                if (_onlineLedPlayer.Anim == null) { ShowToast("Hãy chọn một hiệu ứng đã tải trước nhé."); return; }
-                bool on = !_onlineLedPlayer.Sending;
-                // v3.18: bat stream GIF len den o che do khong day -> chan (tat thi luon cho).
-                if (on && BlockedInWireless(streamGif: true)) return;
-                _onlineLedPlayer.SetSending(on);
-                ShowToast(on
-                    ? "Đang stream lên đèn phím qua 0x20 (~17fps)."
-                    : "Đã ngừng chạy lên đèn phím.");
-            });
-            var ledCard = Card(V(10,
-                Tb("Phát lên đèn phím — GIF→LED", "h2"),
-                ledKb,
-                ledStatus,
-                H(10, playBtn, sendBtn)));
-
             var root = V(14,
                 Tb("Thư viện Online", "h1"),
                 Tb("GIF cộng đồng lưu trên Drive của dự án — app hiện ảnh xem trước, bấm tải mới lấy GIF gốc về.", "sub"),
                 search,
                 wrap,
                 emptyNote,
-                ledCard,
+                ledStatus,
                 CardFlat(Tb("Nguồn GIF ngoài gợi ý: GIPHY Pixel Art · Pixabay GIFs · GitHub RecalBoxDMD.", "faint")));
             return Scroll(root);
         }
@@ -4258,6 +4442,13 @@ namespace TienKeyboardStudio3
             if (_ambiStatus != null) _ambiStatus.Text = AmbilightUi.StatusText(_ambiPlayer.RunState);
         }
         private int _reactiveSelected = -1; // -1 tat; 0..2 ReactiveEffects
+        // v3.18.5: dong trang thai cua the go phan ung (trang Hieu ung
+        // truc tiep) + dong "Phim vua nhan" (khoi Thong ke go phim
+        // trong Cai dat chung) — cong tac theo doi phim o khoi thong
+        // ke cap nhat _reactiveStatus; KeyEcho cua reactive player
+        // ghi vao _lastKeyStatus.
+        private TextBlock _reactiveStatus;
+        private TextBlock _lastKeyStatus;
         // v3.15: day TFT nhanh — cache chuyen doi + cong day widget
         private readonly DisplayCacheStore _displayCache = new DisplayCacheStore(DisplayCacheStore.DefaultDir);
         private readonly WidgetPushGate _widgetGate = new WidgetPushGate();
@@ -4560,10 +4751,6 @@ namespace TienKeyboardStudio3
 
         private Control BuildPerKeyPage()
         {
-            _ledPlayer.Exp = _exp;
-            _ledPlayer.Log = AppendLog;
-            _ledPlayer.Claim = () => { ClaimStream(StreamOwner.Gif); _onlineLedPlayer.Stop(); };
-
             // --- Ve mau tung phim ---
             var paintState = new RgbAnimState { PaintMode = true, Brightness = 4 };
             var kb = new KeyboardView { Mode = KeyboardMode.Animated, State = paintState, Interactive = true, Painted = _painted };
@@ -4803,33 +4990,60 @@ namespace TienKeyboardStudio3
                 Tb("Đọc thử 0xF5 chỉ đọc màu hiện tại của phím, không ghi gì xuống phím. Cần khôi phục gốc: giữ Fn+Esc 5 giây trên phím.", "faint"),
                 schemeBlock));
 
+            // --- Nhat ky goi tin ---
+            // v3.9.1 + v3.18.5 (audit muc 7): panel nay theo CUNG cong
+            // tac ShowOperationLog voi "Nhat ky thao tac" o Tong quan
+            // (ApplyLogVisibility cap nhat ca hai) — an mac dinh.
+            _expLogBox = new TextBox
+            {
+                IsReadOnly = true,
+                AcceptsReturn = true,
+                Height = 150,
+                FontSize = 11,
+                FontFamily = new FontFamily("Consolas, 'Courier New', monospace"),
+                Text = string.Join("\n", _logLines),
+            };
+            var logCard = Card(V(8, Tb("Nhật ký gói tin", "h2"), _expLogBox));
+            _expLogCard = logCard;
+            logCard.IsVisible = _ui.ShowOperationLog; // v3.9.1: an mac dinh
+
+            var root = V(14,
+                Tb("Per-key", "h1"),
+                Tb("Vẽ màu tĩnh từng phím và scheme đèn (ghi 0x23 + bật Custom 0x80). Các hiệu ứng stream trực tiếp đã chuyển sang trang Hiệu ứng trực tiếp.", "sub"),
+                paintCard,
+                logCard);
+            return Scroll(root);
+        }
+
+        // ================= TRANG: HIEU UNG TRUC TIEP =================
+        // v3.18.5: bon the stream 0x20 truoc nam o trang Per-key nay co
+        // nha rieng — GIF->LED, thoi gian thuc, go phan ung, Ambilight.
+        // Ca trang chi-can-cap (khoa "live" trong
+        // ConnectionModes.CableOnlyPages) nen khong con dang ky muc
+        // rieng tung the nhu v3.18.4.
+        private Control BuildLivePage()
+        {
+            _ledPlayer.Exp = _exp;
+            _ledPlayer.Log = AppendLog;
+            _ledPlayer.Claim = () => ClaimStream(StreamOwner.Gif);
+
             // --- GIF -> LED ---
-            var ledState = new RgbAnimState { Brush = Color.FromRgb(0x7C, 0x3A, 0xED), Brightness = 3 };
-            var ledKb = new KeyboardView { Mode = KeyboardMode.Animated, State = ledState };
+            _ledState = new RgbAnimState { Brush = Color.FromRgb(0x7C, 0x3A, 0xED), Brightness = 3 };
+            _ledKb = new KeyboardView { Mode = KeyboardMode.Animated, State = _ledState };
+            var ledState = _ledState;
+            var ledKb = _ledKb;
             var ledPicker = new ComboBox { Width = 340 };
             // v3.17 (scope B): bo chon GIF->LED chi liet ke nhom LED —
             // GIF vuong cho man TFT khong con tron vao day.
             var ledItems = CollectGifItems().Where(i => i.Kind == GifKind.Led).ToList();
             ledPicker.ItemsSource = ledItems.Select(i => i.Entry.Name).ToList();
             if (ledItems.Count > 0) ledPicker.SelectedIndex = 0;
-            var ledInfo = Tb("Chọn GIF rồi bấm Nạp GIF để stream lên đèn phím.", "sub");
-            string ledPath = null;
-            // v3.18: logic nap mot muc GIF len player tach thanh ham
-            // dung chung — nut "Nap GIF" va nut "Nap GIF tu file..."
-            // (file vua nhap duoc chon xong thi nap luon bang duong nay).
-            async Task LoadLedItemAsync(GifItem item)
-            {
-                try
-                {
-                    string path = ResolveGifPath(item);
-                    ledPath = path;
-                    ledInfo.Text = "Đang chuyển GIF thành frame đèn phím…";
-                    var anim = await Task.Run(() => GifLedConverter.Convert(path, _gifBlackLevel, _gifBrightness));
-                    _ledPlayer.Load(anim, ledState, ledKb);
-                    ledInfo.Text = $"“{item.Entry.Name}”: {anim.SourceWidth}×{anim.SourceHeight}, {anim.SourceFrames} frame gốc → {anim.Frames.Count} frame LED. Bấm Phát để xem trong app (~17fps khi chạy lên phím).";
-                }
-                catch (Exception ex) { ledInfo.Text = "Lỗi chuyển GIF: " + ex.Message; }
-            }
+            _ledInfo = Tb("Chọn GIF rồi bấm Nạp GIF để stream lên đèn phím.", "sub");
+            var ledInfo = _ledInfo;
+            _ledPath = null;
+            // v3.18.5: logic nap GIF len player la ham cap MainWindow
+            // (LoadLedItemAsync / LoadLedFileAsync) — Thu vien Online
+            // dung chung duong nap nay cho file da tai.
             var loadLedBtn = GhostBtn("Nạp GIF", async () =>
             {
                 int idx = ledPicker.SelectedIndex;
@@ -4892,10 +5106,10 @@ namespace TienKeyboardStudio3
             reconvertTimer.Tick += async (s, e) =>
             {
                 reconvertTimer.Stop();
-                if (ledPath == null) return;
+                if (_ledPath == null) return;
                 try
                 {
-                    var anim = await Task.Run(() => GifLedConverter.Convert(ledPath, _gifBlackLevel, _gifBrightness));
+                    var anim = await Task.Run(() => GifLedConverter.Convert(_ledPath, _gifBlackLevel, _gifBrightness));
                     _ledPlayer.Load(anim, ledState, ledKb);
                 }
                 catch (Exception ex) { ledInfo.Text = "Lỗi chuyển GIF: " + ex.Message; }
@@ -4941,7 +5155,7 @@ namespace TienKeyboardStudio3
                         ledItems = CollectGifItems().Where(i => i.Kind == GifKind.Led).ToList();
                         ledPicker.ItemsSource = ledItems.Select(i => i.Entry.Name).ToList();
                         if (ledItems.Count > 0) ledPicker.SelectedIndex = 0;
-                        ledInfo.Text = $"Đã chuyển “{nm}” sang nhóm màn hình TFT — mở trang Màn hình GIF để dùng nhé.";
+                        ledInfo.Text = $"Đã chuyển “{nm}” sang nhóm màn hình TFT — mở trang Màn hình TFT để dùng nhé.";
                     })),
                 ledInfo,
                 H(10, playLedBtn, sendLedBtn),
@@ -5038,14 +5252,20 @@ namespace TienKeyboardStudio3
             _reactivePlayer.ColorMode = _rtColorMode;
             var reactiveStatus = Tb(_typingOn
                 ? "Đang theo dõi vị trí phím gõ. Chọn một hiệu ứng rồi gõ thử."
-                : "Bật công tắc theo dõi phím bên dưới để hiệu ứng nhận phím gõ thật (xem trước trong app vẫn chạy).", "sub");
+                : "Bật “Theo dõi vị trí phím gõ” ở Cài đặt → Cài đặt chung → Thống kê gõ phím để hiệu ứng nhận phím gõ thật (xem trước trong app vẫn chạy).", "sub");
+            _reactiveStatus = reactiveStatus; // v3.18.5: cong tac o khoi Thong ke go phim cap nhat dong nay
             // v3.17 (scope A): dong chan doan "Phim vua nhan" — neu dong
             // nay doi theo phim dang go thi hook dang chay tot (tach
             // bach loi hook khoi loi gui stream). Chi hien tren UI trong
             // phien chay, khong luu settings, khong ghi log.
-            var lastKeyStatus = Tb("Phím vừa nhận: —", "faint");
+            // v3.18.5: dong nay da chuyen ve khoi Thong ke go phim
+            // (Cai dat chung) — KeyEcho ghi vao field _lastKeyStatus o
+            // do (tao khi dung panel Cai dat, co the null truoc do).
             _reactivePlayer.KeyEcho = view => Dispatcher.UIThread.Post(() =>
-                lastKeyStatus.Text = "Phím vừa nhận: " + MaxKeyData.ViewKeyNames[view]);
+            {
+                if (_lastKeyStatus != null)
+                    _lastKeyStatus.Text = "Phím vừa nhận: " + MaxKeyData.ViewKeyNames[view];
+            });
             var reactiveBtns = new List<Button>();
             var reactiveWrap = new WrapPanel();
             _clearReactiveChips = () =>
@@ -5073,7 +5293,7 @@ namespace TienKeyboardStudio3
                     _reactivePlayer.ColorMode = _rtColorMode;
                     _reactivePlayer.Start(idx);
                     if (!_typingOn)
-                        reactiveStatus.Text = "Đang xem trước trong app. Muốn đèn chạy theo phím gõ thật: bật công tắc theo dõi phím bên dưới.";
+                        reactiveStatus.Text = "Đang xem trước trong app. Muốn đèn chạy theo phím gõ thật: bật “Theo dõi vị trí phím gõ” ở Cài đặt → Cài đặt chung → Thống kê gõ phím.";
                     QueuePersistLighting();
                 };
                 reactiveBtns.Add(b);
@@ -5087,28 +5307,15 @@ namespace TienKeyboardStudio3
                 reactiveKb.InvalidateVisual();
                 QueuePersistLighting();
             });
-            var hookRow = SettingRow("Theo dõi vị trí phím gõ",
-                "Dùng chung công tắc với Thống kê gõ phím — chỉ vị trí phím + thời điểm, trong RAM, không ghi nội dung/log",
-                _typingOn, v =>
-                {
-                    _typingOn = v;
-                    if (v) { _typing.Start(); reactiveStatus.Text = "Đang theo dõi vị trí phím gõ. Chọn một hiệu ứng rồi gõ thử."; }
-                    else
-                    {
-                        _typing.Stop();
-                        _reactivePlayer.Stop();
-                        reactiveStatus.Text = "Đã tắt theo dõi phím — hiệu ứng gõ không còn nhận phím thật.";
-                    }
-                    RefreshTypingLabels();
-                });
+            // v3.18.5: cong tac "Theo doi vi tri phim go" da chuyen ve
+            // khoi Thong ke go phim (Cai dat → Cai dat chung) — the nay
+            // chi con dieu khien hieu ung.
             var reactiveCard = Card(V(12,
                 Tb("Hiệu ứng gõ phím phản ứng (stream 0x20)", "h2"),
                 reactiveKb,
                 reactiveWrap,
                 H(10, reactiveOffBtn),
-                hookRow,
-                reactiveStatus,
-                lastKeyStatus));
+                reactiveStatus));
 
             // --- v3.15: AMBILIGHT (man hinh PC -> stream 0x20) ---
             var ambiState = new RgbAnimState { Brush = Color.FromRgb(0x7C, 0x3A, 0xED), Brightness = 3 };
@@ -5224,28 +5431,13 @@ namespace TienKeyboardStudio3
                 ambiStatus,
                 Tb("Chỉ màn hình chính. Nội dung có DRM (Netflix, app xem phim bản quyền…) chụp ra khung đen — giới hạn của Windows, không phải lỗi app.", "faint")));
 
-            _expLogBox = new TextBox
-            {
-                IsReadOnly = true,
-                AcceptsReturn = true,
-                Height = 150,
-                FontSize = 11,
-                FontFamily = new FontFamily("Consolas, 'Courier New', monospace"),
-                Text = string.Join("\n", _logLines),
-            };
-            var logCard = Card(V(8, Tb("Nhật ký gói tin", "h2"), _expLogBox));
-            _expLogCard = logCard;
-            logCard.IsVisible = _ui.ShowOperationLog; // v3.9.1: an mac dinh
-
             var root = V(14,
-                Tb("Per-key", "h1"),
-                Tb("Đèn từng phím, GIF→LED và hiệu ứng stream — cần cáp USB-C; đóng app hãng nếu đang mở để tránh tranh kênh.", "sub"),
-                paintCard,
+                Tb("Hiệu ứng trực tiếp", "h1"),
+                Tb("GIF→LED, hiệu ứng thời gian thực, gõ phím phản ứng và Ambilight — đều stream 0x20 trực tiếp xuống đèn phím, cần cáp USB-C; đóng app hãng nếu đang mở để tránh tranh kênh.", "sub"),
                 ledCard,
                 rtCard,
                 reactiveCard,
-                ambiCard,
-                logCard);
+                ambiCard);
             return Scroll(root);
         }
 
@@ -5297,6 +5489,10 @@ namespace TienKeyboardStudio3
                 }
             }
             if (colors.Count == 0) { ShowToast("Chưa tô phím nào — hãy tô vài phím trước nhé."); return; }
+            // v3.18.5 (muc 10): stream 0x20 dang chay se ghi de mau vua
+            // gui lien tuc (cung benh voi nut Ap dung RGB) — dung
+            // truoc khi gui va noi ro trong toast.
+            string stoppedStream = StopActiveStream();
             try
             {
                 var steps = L99Protocol.BuildColorWriteSteps(colors);
@@ -5304,6 +5500,7 @@ namespace TienKeyboardStudio3
                 bool sent = await Task.Run(() => _exp.SendSteps($"Ghi màu per-key 0x23 ({colors.Count} phím)", steps));
                 ShowToast(sent
                     ? "Đã gửi màu per-key + bật hiệu ứng Custom 0x80. Kiểm tra đèn phím nhé!"
+                        + (stoppedStream != null ? $" Đã tắt {stoppedStream} đang chạy để màu vừa gửi hiển thị." : "")
                     : "Chưa gửi được — kiểm tra cáp USB-C và xem Nhật ký gói tin.");
             }
             catch (Exception ex)
@@ -5313,11 +5510,13 @@ namespace TienKeyboardStudio3
             }
         }
 
-        // ================= TRANG 7: WIDGET TFT =================
+        // ================= TRANG 7: WIDGET (MUC CUA TRANG MAN HINH TFT) =================
         private bool _samplingStats;
         private bool _weatherTried;
 
-        private Control BuildWidgetPage()
+        // ---------- Muc Widget cua trang Man hinh TFT (nguyen noi
+        // dung trang "Widget TFT" cu, gom ca the vi tri thoi tiet) ----------
+        private Control BuildWidgetSection()
         {
             _widgetKb = new KeyboardView { Mode = KeyboardMode.Screen, State = new RgbAnimState { Brush = Color.FromRgb(0x7C, 0x3A, 0xED) } };
             _widgetTimer.Tick += (s, e) => RenderWidgetFrame();
@@ -5368,8 +5567,7 @@ namespace TienKeyboardStudio3
             var uploadBtn = WriteBtn("Đẩy widget lên TFT", async () => await UploadCurrentWidgetAsync(), primary: false);
             var weatherBtn = GhostBtn("Cập nhật thời tiết", async () => await FetchWeatherAsync());
 
-            var root = V(14,
-                Tb("Widget TFT", "h1"),
+            var root = V(12,
                 Tb("Widget được vẽ ngay trên máy tính (host) thành ảnh 128×128 rồi nạp vào màn hình phím qua kênh màn hình đã kiểm chứng — cùng cơ chế với nạp GIF.", "sub"),
                 Card(_widgetKb, 14),
                 Tb("Chọn widget", "h2"),
@@ -5377,7 +5575,7 @@ namespace TienKeyboardStudio3
                 H(12, uploadBtn, _widgetProgress, autoSwitch, Tb("Tự động đẩy mỗi 5 giây", "sub"), weatherBtn),
                 BuildWeatherLocationCard(),
                 Tb("Widget “Đang phát” lấy dữ liệu thật từ Windows (SMTC) — hành vi thật chỉ kiểm chứng được trên Windows.", "faint"));
-            return Scroll(root);
+            return root;
         }
 
         // v3.11.1: trang thai thoi tiet HIEN RO cho nguoi dung qua dong
@@ -5521,7 +5719,7 @@ namespace TienKeyboardStudio3
                         {
                             _lastStats = s;
                             _samplingStats = false;
-                            if (_widgetKind == 0 && _currentPage == "widget") RenderWidgetFrame();
+                            if (_widgetKind == 0 && _currentPage == "tft") RenderWidgetFrame();
                         });
                     });
                 }
@@ -5544,7 +5742,7 @@ namespace TienKeyboardStudio3
                 var bmp = WidgetRenderer.RenderClock(DateTime.Now, WeatherPlaceText(), WeatherDetailText());
                 SetWidgetBitmap(bmp);
             }
-            if (_widgetAuto && _widgetTickCount % 5 == 0 && !_busy && _currentPage == "widget")
+            if (_widgetAuto && _widgetTickCount % 5 == 0 && !_busy && _currentPage == "tft")
                 _ = UploadCurrentWidgetAsync();
         }
 
@@ -7193,6 +7391,12 @@ namespace TienKeyboardStudio3
                 H(10, Tb("Độ mờ lớp phủ:", "sub"), flashOpacity, flashOpacityVal));
 
             // --- Anh xa su kien -> hanh dong ---
+            // v3.18.4: dong cong tac phan ung den la MUC chi-can-cap
+            // (phan ung den gui qua stream 0x20) — dang ky de an khi
+            // khong day; phan con lai cua trang (dich vu GSI + hanh
+            // dong tren PC) khong can phim nen giu nguyen.
+            var gsLightRow = SettingRow("Phản ứng bằng đèn phím", "Mọi phản ứng đèn của GameSense gửi thẳng xuống đèn phím qua stream 0x20.", gs.LightingEnabled,
+                    v => { gs.LightingEnabled = v; SaveUi(); });
             var mapCard = Card(V(6,
                 Tb("Ánh xạ sự kiện → hành động", "h2"),
                 Tb("Mỗi sự kiện trong trận có thể kích hoạt một hành động trên máy — và (chỉ có ở T Keyboard) cả phản ứng bằng đèn phím.", "sub"),
@@ -7213,8 +7417,7 @@ namespace TienKeyboardStudio3
                     new[] { "Nháy đèn phím", "Không làm gì" }, gs.BombAction, gs.BombEnabled,
                     v => { gs.BombEnabled = v; SaveUi(); }, i => { gs.BombAction = i; SaveUi(); },
                     Tb("Đèn đếm ngược theo nhịp bom: ĐANG PHÁT TRIỂN — hiện tại sự kiện đặt bom chỉ nháy đèn một nhịp (nếu chọn) và ghi log.", "faint")),
-                SettingRow("Phản ứng bằng đèn phím", "Mọi phản ứng đèn của GameSense gửi thẳng xuống đèn phím qua stream 0x20.", gs.LightingEnabled,
-                    v => { gs.LightingEnabled = v; SaveUi(); })));
+                RegConnSection(ConnectionModes.SectionGsLighting, gsLightRow)));
 
             // --- Diem hon ban goc ---
             var plusCard = Card(V(8,
