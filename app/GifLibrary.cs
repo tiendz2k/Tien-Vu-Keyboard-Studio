@@ -28,7 +28,7 @@ namespace TienKeyboardStudio3
         // nap len khong loi va giu nguyen hanh vi cu.
         public string Background { get; set; } = "default";   // default/aurora/sunset/forest/space/custom
         public string CustomBackgroundFile { get; set; } = ""; // ten file trong thu muc Backgrounds/
-        public int AccentIndex { get; set; } = 0;              // 0..3 (bang mau trong AppSettings.cs)
+        public int AccentIndex { get; set; } = 0;              // 0..5 (bang mau trong AppSettings.cs; 4/5 them o v3.18)
         public bool SkipGreeting { get; set; } = false;
         public string GreetingPlugin { get; set; } = "tien-galaxy-boot"; // plugin boot dang chon lam man chao
         public Dictionary<string, PluginState> Plugins { get; set; } = new Dictionary<string, PluginState>();
@@ -152,6 +152,44 @@ namespace TienKeyboardStudio3
         {
             Directory.CreateDirectory(RootDir);
             Directory.CreateDirectory(MyGifsDir);
+        }
+
+        /// <summary>
+        /// v3.18: chon duong dan dich KHONG trung trong mot thu muc —
+        /// ten goc neu con trong, trung thi them hau to -2, -3, ...
+        /// (cung quy uoc voi NormalizeToMyGifs). Ham exists tiem duoc
+        /// de unit test thuan; null = dung File.Exists that.
+        /// </summary>
+        public static string UniquePathIn(string dir, string fileName, Func<string, bool> exists)
+        {
+            if (exists == null) exists = File.Exists;
+            string dest = Path.Combine(dir, fileName);
+            if (!exists(dest)) return dest;
+            string name = Path.GetFileNameWithoutExtension(fileName);
+            string ext = Path.GetExtension(fileName);
+            int n = 2;
+            do { dest = Path.Combine(dir, name + "-" + (n++) + ext); }
+            while (exists(dest));
+            return dest;
+        }
+
+        /// <summary>
+        /// v3.18: chep mot file GIF nguoi dung chon (nut "Nap GIF tu
+        /// file..." o trang man TFT va the GIF->LED) vao MyGIFs —
+        /// khong bao gio ghi de file da co. Kiem tra nhanh header anh
+        /// truoc (Identify, khong giai ma frame): file hong / khong
+        /// phai anh thi nem loi de noi goi bao than thien, khong dua
+        /// rac vao thu vien. Tra ve duong dan dich.
+        /// </summary>
+        public static string ImportToMyGifs(string sourcePath)
+        {
+            EnsureDirs();
+            var info = Image.Identify(sourcePath);
+            if (info == null)
+                throw new InvalidOperationException("File không phải ảnh/GIF hợp lệ.");
+            string dest = UniquePathIn(MyGifsDir, Path.GetFileName(sourcePath), null);
+            File.Copy(sourcePath, dest);
+            return dest;
         }
 
         private static readonly string[] ImageExts = { ".gif", ".png", ".jpg", ".jpeg", ".bmp", ".webp" };

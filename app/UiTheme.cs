@@ -28,14 +28,24 @@ namespace TienKeyboardStudio3
         public const string LaPhong = "la-phong";
         public const string RungSau = "rung-sau";
         public const string NguyenBan = "nguyen-ban";
+        // v3.18: hai o moi — AccentIndex 4/5 tro vao hai muc mo rong
+        // cua AccentTable (AppSettings.cs).
+        public const string Anime = "anime";
+        public const string VuTru = "vu-tru";
 
         public static readonly ThemeTileDef[] All =
         {
-            new ThemeTileDef { Id = CucQuang, Name = "Cực quang", A = (0x7C, 0x3A, 0xED), B = (0x22, 0xD3, 0xEE), AccentIndex = 0 },
+            // v3.18: Cuc quang co cap mau cuc quang RIENG (ngoc luc bao ->
+            // tim violet) — truoc day trung cap mau tim->cyan voi Nguyen
+            // ban nen hai o nhin giong het nhau (chi khac co Legacy).
+            new ThemeTileDef { Id = CucQuang, Name = "Cực quang", A = (0x34, 0xD3, 0x99), B = (0x8B, 0x5C, 0xF6), AccentIndex = 0 },
             new ThemeTileDef { Id = MayNhat, Name = "Mây nhạt", A = (0x60, 0xA5, 0xFA), B = (0xA5, 0xF3, 0xFC), AccentIndex = 1 },
             new ThemeTileDef { Id = LaPhong, Name = "Lá phong", A = (0xDC, 0x26, 0x26), B = (0xF5, 0x9E, 0x0B), AccentIndex = 3 },
             new ThemeTileDef { Id = RungSau, Name = "Rừng sâu", A = (0x05, 0x96, 0x69), B = (0x34, 0xD3, 0x99), AccentIndex = 2 },
             new ThemeTileDef { Id = NguyenBan, Name = "Nguyên bản", Sub = "Mặc định bản trước", A = (0x7C, 0x3A, 0xED), B = (0x22, 0xD3, 0xEE), Legacy = true, AccentIndex = 0 },
+            // v3.18: hai o moi (cap mau rieng, khong trung 5 o tren).
+            new ThemeTileDef { Id = Anime, Name = "Anime", A = (0xF4, 0x72, 0xB6), B = (0x60, 0xA5, 0xFA), AccentIndex = 4 },
+            new ThemeTileDef { Id = VuTru, Name = "Vũ trụ", A = (0x1E, 0x1B, 0x4B), B = (0x7C, 0x3A, 0xED), AccentIndex = 5 },
         };
 
         public static ThemeTileDef Find(string id)
@@ -51,9 +61,8 @@ namespace TienKeyboardStudio3
         /// <summary>
         /// Id o chu de hieu luc tu settings: uu tien ThemeTile da luu (v3.11+);
         /// settings cu (chi co AccentIndex cua v3.3–v3.10) thi anh xa ve o
-        /// CUNG MAU trong bo moi (AccentIndex 0 = tim→cyan -> "Cuc quang",
-        /// cung cap mau voi "Nguyen ban" nhung la chrome AULA trang — dung
-        /// mac dinh cua ban xem truoc da duyet; nguoi thich chrome gradient
+        /// tuong ung trong bo moi (AccentIndex 0 -> "Cuc quang" — mac dinh
+        /// cua ban xem truoc da duyet; nguoi thich chrome gradient
         /// cu chi can chon o "Nguyen ban").
         /// </summary>
         public static string ResolveId(LibrarySettings settings)
@@ -66,6 +75,8 @@ namespace TienKeyboardStudio3
                 case 1: return MayNhat;
                 case 2: return RungSau;
                 case 3: return LaPhong;
+                case 4: return Anime;   // v3.18
+                case 5: return VuTru;   // v3.18
                 default: return CucQuang;
             }
         }

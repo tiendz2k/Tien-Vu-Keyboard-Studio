@@ -54,7 +54,8 @@ namespace TienKeyboardStudio3
         public bool LightingEnabled { get; set; } = false;
     }
 
-    /// <summary>Bang mau chu de (4 mau nhu ban tham khao) — dang RGB thuan.</summary>
+    /// <summary>Bang mau chu de (4 mau goc nhu ban tham khao + 2 mau
+    /// v3.18 cho o chu de Anime / Vu tru) — dang RGB thuan.</summary>
     public static class AccentTable
     {
         public sealed class Accent
@@ -70,6 +71,10 @@ namespace TienKeyboardStudio3
             new Accent { Name = "Dương", A = (0x25, 0x63, 0xEB), B = (0x38, 0xBD, 0xF8) },
             new Accent { Name = "Ngọc",  A = (0x05, 0x96, 0x69), B = (0x34, 0xD3, 0x99) },
             new Accent { Name = "Hồng",  A = (0xDB, 0x27, 0x77), B = (0xFB, 0x71, 0x85) },
+            // v3.18: hai muc mo rong — cap mau cua o Anime / Vu tru
+            // (ThemeTiles tro AccentIndex 4 / 5 vao day).
+            new Accent { Name = "Anime",  A = (0xF4, 0x72, 0xB6), B = (0x60, 0xA5, 0xFA) },
+            new Accent { Name = "Vũ trụ", A = (0x1E, 0x1B, 0x4B), B = (0x7C, 0x3A, 0xED) },
         };
 
         public static Accent Get(int index)

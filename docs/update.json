@@ -1,6 +1,6 @@
 {
-  "version": "3.17.1",
-  "notes": "Bản vá nóng: sửa lỗi tải bản cập nhật trong app — gói zip lớn trên Google Drive bị tải nhầm thành trang HTML trung gian nên báo sai mã băm. Cài bản này một lần cuối bằng tay; từ bản sau bấm Cập nhật trong app là xong.",
-  "lightUrl": "https://drive.google.com/uc?export=download&id=1KpCE6a-TrTTn1SsdrLl2zSFvMVkFM3uL",
-  "sha256": "4517318c0f97220a8fec2d5b35c79a3880aa6ef5ff29e9436dd01d19b9b51a39"
+  "version": "3.18.0",
+  "notes": "Nạp GIF từ file tách theo đích: thẻ GIF → đèn phím và trang Màn hình GIF đều có nút “Nạp GIF từ file…” — chọn file .gif trên máy, app tự gắn đúng nhóm LED/TFT và nạp luôn. Hai chủ đề mới Anime + Vũ trụ, ba hình nền mới, chủ đề Cực quang có màu riêng, nút nạp GIF TFT đổi tên “Nạp lên màn TFT”. Tách chế độ kết nối: cắm cáp đầy đủ tính năng, Bluetooth/đầu thu 2.4G chỉ chỉnh đèn phím.",
+  "lightUrl": "https://drive.google.com/uc?export=download&id=1vu0JI5vZsum2w5uxkWRlYIr2EDcF5Ub-",
+  "sha256": "01d9d6c1ebe54abe9de27fa8ff87a611a6610c7d1ea2d110015b40f97c0ba83d"
 }

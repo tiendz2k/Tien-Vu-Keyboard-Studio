@@ -85,6 +85,9 @@ namespace TienKeyboardStudio3
         private bool _busy;
         private KeyboardModel _selectedModel = ModelDatabase.F75Max;
         private List<DetectedDevice> _detected = new List<DetectedDevice>();
+        // v3.18: che do ket noi cua phien F75 Max (cap / khong day),
+        // phan loai lai moi lan quet thiet bi — xem ConnectionModes.
+        private ConnectionMode _f75ConnMode = ConnectionMode.Unknown;
 
         private readonly RgbAnimState _rgb = new RgbAnimState { Effect = 10, Brush = Color.FromRgb(0x7C, 0x3A, 0xED), Brightness = 3, Speed = 2, Direction = 0 };
         private readonly RgbAnimState _music = new RgbAnimState { Effect = 101, Brush = Color.FromRgb(0x7C, 0x3A, 0xED), Brightness = 3, Speed = 2, MusicGain = 1.0, MusicBg = 1 };
@@ -736,6 +739,18 @@ namespace TienKeyboardStudio3
                 () => F75Protocol.BuildLighting(effect, c.R, c.G, c.B, multi, brightUi + 1, speedUi + 1, direction));
         }
 
+        // v3.18: cong che do khong day (quy tac cua Tien) — chi ap
+        // cho F75 Max (FullSupport, nen SONiX); ho khac giu hanh vi
+        // cu. Tra ve true neu thao tac phai dung lai kem thong bao.
+        private bool BlockedInWireless(bool streamGif)
+        {
+            if (!_selectedModel.FullSupport) return false;
+            var caps = ConnectionModes.For(_f75ConnMode);
+            if (streamGif ? caps.CanStreamGif : caps.CanPushTft) return false;
+            ShowToast(ConnectionModes.WirelessBlockToast);
+            return true;
+        }
+
         private async Task UploadStreamAsync(byte[] stream, string title, ProgressBar bar)
         {
             if (_busy) { ShowToast("Đang bận nạp dữ liệu trước — đợi một chút nhé."); return; }
@@ -744,6 +759,9 @@ namespace TienKeyboardStudio3
                 ShowToast("Model đang chọn chưa hỗ trợ nạp màn hình — chỉ xem trước.");
                 return;
             }
+            // v3.18: MOI lan day man TFT (GIF + widget) deu qua phuong
+            // thuc nay — chan mot cho la chan het o che do khong day.
+            if (BlockedInWireless(streamGif: false)) return;
             _busy = true;
             try
             {
@@ -922,15 +940,27 @@ namespace TienKeyboardStudio3
             _detected = found;
             _detectedPanel.Children.Clear();
             var max = found.FirstOrDefault(d => d.Model.FullSupport);
+            // v3.18: phan loai che do ket noi cua F75 Max tu ket qua
+            // quet — du bo kenh vendor (lenh 0xFF13 + man hinh 0xFF68)
+            // moi la co day; thay phim ma thieu bo kenh = khong day
+            // (dau thu 2.4G / Bluetooth). Xem ConnectionModes.
+            _f75ConnMode = ConnectionModes.Classify(
+                maxDetected: max != null,
+                hasCommandChannel: f75Ifaces.Any(i => i.MaxFeature >= F75Protocol.PacketLength),
+                hasDisplayChannel: f75Ifaces.Any(i => i.MaxOutput >= F75Protocol.ChunkLength));
+            if (max != null && _f75ConnMode != ConnectionMode.Unknown)
+                AppendLog("Chế độ kết nối F75 Max: " + ConnectionModes.CardLine(_f75ConnMode) + ".");
             if (max != null)
             {
                 // v3.11.2: the chi con ten + pill + MOT dong ngan (DeviceCardLine);
                 // VID/so giao dien/vai tro kenh la thong so ky thuat — xem o
                 // "Sao chep thong tin thiet bi", khong in len the nua.
+                // v3.18: da ro che do ket noi thi dong ngan la che do
+                // (Cap day du / Khong day chi den) thay cho dong mac dinh.
                 bool selected = _selectedModel.FullSupport;
                 _detectedPanel.Children.Add(DeviceCard(
                     max.Model.Name, selected ? "Đang sử dụng" : "Đã phát hiện", Color.FromRgb(0x34, 0xD3, 0x99),
-                    DeviceCardLine.Build(max.Connection, fullSupport: true), null));
+                    ConnectionModes.CardLine(_f75ConnMode) ?? DeviceCardLine.Build(max.Connection, fullSupport: true), null));
             }
             foreach (var d in found.Where(d => !d.Model.FullSupport))
             {
@@ -2926,7 +2956,7 @@ namespace TienKeyboardStudio3
                         var r = _displayCache.GetOrEncode(prePath, preFit,
                             (p, f) => DisplayEncoder.Encode(p, f, null));
                         if (!r.FromCache)
-                            AppendLog($"Màn hình GIF: đã tiền chuyển đổi “{item.Entry.Name}” ({r.Chunks} chunk) — nạp lên phím sẽ tức thì.");
+                            AppendLog($"Màn hình GIF: đã tiền chuyển đổi “{item.Entry.Name}” ({r.Chunks} chunk) — nạp lên màn TFT sẽ tức thì.");
                     }
                     catch { /* tien chuyen doi la lop tang toc — loi thi bo qua */ }
                 });
@@ -2969,7 +2999,7 @@ namespace TienKeyboardStudio3
                 if (_selectedGif != null) _ = ApplySelection(_selectedGif);
             });
             _gifProgress = new ProgressBar { Minimum = 0, Maximum = 100, Value = 0, Width = 180, IsVisible = false };
-            var uploadBtn = WriteBtn("Nạp lên phím", async () =>
+            var uploadBtn = WriteBtn("Nạp lên màn TFT", async () =>
             {
                 if (_selectedGif == null) { ShowToast("Hãy chọn một GIF trước nhé."); return; }
                 var fit = _gifFit == GifFitMode.Fill ? FitMode.Fill : _gifFit == GifFitMode.Fit ? FitMode.Fit : FitMode.Stretch;
@@ -2983,6 +3013,54 @@ namespace TienKeyboardStudio3
             urlBox.Classes.Add("search");
             var libRow = H(10,
                 GhostBtn("Thêm thư mục nguồn", async () => await AddGifFolderAsync()),
+                // v3.18: nap GIF thang tu file tren may cho MAN TFT —
+                // chep vao MyGIFs (khong ghi de), gan nhom TFT bat ke
+                // kich thuoc (nut nay o trang man TFT), lam moi luoi,
+                // chon ngay muc dau tien vua nhap (xem truoc + tien
+                // chuyen doi chay trong ApplySelection).
+                GhostBtn("Nạp GIF từ file…", async () =>
+                {
+                    try
+                    {
+                        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+                        {
+                            Title = "Chọn GIF cho màn hình TFT",
+                            AllowMultiple = true,
+                            FileTypeFilter = new[]
+                            {
+                                new FilePickerFileType("GIF") { Patterns = new[] { "*.gif" } },
+                            },
+                        });
+                        var imported = new List<string>();
+                        string lastError = null;
+                        foreach (var f in files)
+                        {
+                            string src = f.TryGetLocalPath();
+                            if (src == null) continue;
+                            try
+                            {
+                                string dest = await Task.Run(() => GifLibraryStore.ImportToMyGifs(src));
+                                SetGifKindOverride(dest, GifKind.Tft);
+                                imported.Add(dest);
+                            }
+                            catch (Exception ex) { lastError = ex.Message; }
+                        }
+                        if (imported.Count == 0)
+                        {
+                            if (lastError != null) ShowToast("Không nạp được file nào: " + lastError);
+                            return;
+                        }
+                        RefreshGifGrid();
+                        var first = CollectGifItems().FirstOrDefault(i => i.IsFile &&
+                            string.Equals(i.FilePath, imported[0], StringComparison.OrdinalIgnoreCase));
+                        if (first != null) await ApplySelection(first);
+                        if (imported.Count > 1)
+                            ShowToast($"Đã thêm {imported.Count} GIF vào thư viện (nhóm màn TFT).");
+                        else if (lastError != null)
+                            ShowToast("Một số file không nạp được: " + lastError);
+                    }
+                    catch (Exception ex) { ShowToast("Lỗi nạp GIF từ file: " + ex.Message); }
+                }),
                 urlBox,
                 GhostBtn("Tải về", async () => await DownloadGifFromUrlAsync(urlBox)),
                 GhostBtn("Mở thư mục Của tôi", () =>
@@ -3917,6 +3995,8 @@ namespace TienKeyboardStudio3
             {
                 if (_onlineLedPlayer.Anim == null) { ShowToast("Hãy chọn một hiệu ứng đã tải trước nhé."); return; }
                 bool on = !_onlineLedPlayer.Sending;
+                // v3.18: bat stream GIF len den o che do khong day -> chan (tat thi luon cho).
+                if (on && BlockedInWireless(streamGif: true)) return;
                 _onlineLedPlayer.SetSending(on);
                 ShowToast(on
                     ? "Đang stream lên đèn phím qua 0x20 (~17fps)."
@@ -4653,13 +4733,13 @@ namespace TienKeyboardStudio3
             if (ledItems.Count > 0) ledPicker.SelectedIndex = 0;
             var ledInfo = Tb("Chọn GIF rồi bấm Nạp GIF để stream lên đèn phím.", "sub");
             string ledPath = null;
-            var loadLedBtn = GhostBtn("Nạp GIF", async () =>
+            // v3.18: logic nap mot muc GIF len player tach thanh ham
+            // dung chung — nut "Nap GIF" va nut "Nap GIF tu file..."
+            // (file vua nhap duoc chon xong thi nap luon bang duong nay).
+            async Task LoadLedItemAsync(GifItem item)
             {
-                int idx = ledPicker.SelectedIndex;
-                if (idx < 0 || idx >= ledItems.Count) { ShowToast("Hãy chọn một GIF trước nhé."); return; }
                 try
                 {
-                    var item = ledItems[idx];
                     string path = ResolveGifPath(item);
                     ledPath = path;
                     ledInfo.Text = "Đang chuyển GIF thành frame đèn phím…";
@@ -4668,6 +4748,59 @@ namespace TienKeyboardStudio3
                     ledInfo.Text = $"“{item.Entry.Name}”: {anim.SourceWidth}×{anim.SourceHeight}, {anim.SourceFrames} frame gốc → {anim.Frames.Count} frame LED. Bấm Phát để xem trong app (~17fps khi chạy lên phím).";
                 }
                 catch (Exception ex) { ledInfo.Text = "Lỗi chuyển GIF: " + ex.Message; }
+            }
+            var loadLedBtn = GhostBtn("Nạp GIF", async () =>
+            {
+                int idx = ledPicker.SelectedIndex;
+                if (idx < 0 || idx >= ledItems.Count) { ShowToast("Hãy chọn một GIF trước nhé."); return; }
+                await LoadLedItemAsync(ledItems[idx]);
+            });
+            // v3.18: nap GIF thang tu file tren may cho DEN PHIM — chep
+            // vao MyGIFs (khong ghi de), gan nhom LED bat ke kich thuoc
+            // (nut nay o the GIF->LED), lam moi bo chon, chon muc dau
+            // tien vua nhap va nap luon.
+            var importLedBtn = GhostBtn("Nạp GIF từ file…", async () =>
+            {
+                try
+                {
+                    var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+                    {
+                        Title = "Chọn GIF cho đèn phím",
+                        AllowMultiple = true,
+                        FileTypeFilter = new[]
+                        {
+                            new FilePickerFileType("GIF") { Patterns = new[] { "*.gif" } },
+                        },
+                    });
+                    var imported = new List<string>();
+                    string lastError = null;
+                    foreach (var f in files)
+                    {
+                        string src = f.TryGetLocalPath();
+                        if (src == null) continue;
+                        try
+                        {
+                            string dest = await Task.Run(() => GifLibraryStore.ImportToMyGifs(src));
+                            SetGifKindOverride(dest, GifKind.Led);
+                            imported.Add(dest);
+                        }
+                        catch (Exception ex) { lastError = ex.Message; }
+                    }
+                    if (imported.Count == 0)
+                    {
+                        if (lastError != null) ledInfo.Text = "Không nạp được file nào: " + lastError;
+                        return;
+                    }
+                    ledItems = CollectGifItems().Where(i => i.Kind == GifKind.Led).ToList();
+                    ledPicker.ItemsSource = ledItems.Select(i => i.Entry.Name).ToList();
+                    int sel = ledItems.FindIndex(i => string.Equals(i.FilePath, imported[0], StringComparison.OrdinalIgnoreCase));
+                    if (sel >= 0) ledPicker.SelectedIndex = sel;
+                    if (sel >= 0) await LoadLedItemAsync(ledItems[sel]);
+                    if (imported.Count > 1)
+                        ledInfo.Text += $" (Đã thêm {imported.Count} GIF vào nhóm đèn phím.)";
+                    if (lastError != null) ShowToast("Một số file không nạp được: " + lastError);
+                }
+                catch (Exception ex) { ledInfo.Text = "Lỗi nạp GIF từ file: " + ex.Message; }
             });
             // v3.12: do sang + nguong den cua GIF->LED thanh slider (truoc
             // day co dinh trong code: brightness 1.0, blackLevel 24). Doi
@@ -4703,6 +4836,8 @@ namespace TienKeyboardStudio3
             {
                 if (_ledPlayer.Anim == null) { ShowToast("Hãy nạp một GIF trước nhé."); return; }
                 bool on = !_ledPlayer.Sending;
+                // v3.18: bat stream GIF len den o che do khong day -> chan (tat thi luon cho).
+                if (on && BlockedInWireless(streamGif: true)) return;
                 _ledPlayer.SetSending(on);
                 ShowToast(on
                     ? "Đang stream lên đèn phím (~17fps)."
@@ -4711,7 +4846,7 @@ namespace TienKeyboardStudio3
             var ledCard = Card(V(12,
                 Tb("GIF → đèn phím (stream 0x20)", "h2"),
                 ledKb,
-                H(10, ledPicker, loadLedBtn,
+                H(10, ledPicker, loadLedBtn, importLedBtn,
                     // v3.17 (scope B): chuyen muc dang chon sang nhom TFT.
                     GhostBtn("Chuyển sang nhóm màn TFT", () =>
                     {
@@ -5791,6 +5926,9 @@ namespace TienKeyboardStudio3
                         : skin == "space" ? "skin-space.jpg"
                         : skin == "inkred" ? "skin-ink-red.jpg"
                         : skin == "inkteal" ? "skin-ink-teal.jpg"
+                        : skin == "anime" ? "skin-anime.jpg"
+                        : skin == "kiem-hiep" ? "skin-kiemhiep.jpg"
+                        : skin == "tu-tien" ? "skin-tutien.jpg"
                         : null;
             if (file == null)
             {
