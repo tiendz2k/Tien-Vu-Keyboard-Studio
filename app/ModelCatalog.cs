@@ -65,6 +65,19 @@ namespace TienKeyboardStudio3
             return (supported, total);
         }
 
+        /// <summary>Phan so theo TUNG HANG cho cac dong hang o muc mau
+        /// Tong quan (v3.18.6: moi hang mot dong "Hang • Ho tro/Tong"
+        /// + mui ten rieng): di qua CUNG GroupByBrand ma luoi mau ve
+        /// ra nen dong tieu de va noi dung ben trong khong bao gio
+        /// lech nhau; tong cac hang = Totals tren cung du lieu.</summary>
+        public static List<(string Brand, int Supported, int Total)> TotalsByBrand(IEnumerable<KeyboardModel> models)
+        {
+            var list = new List<(string Brand, int Supported, int Total)>();
+            foreach (var g in GroupByBrand(models))
+                list.Add((g.Brand, g.SupportedCount, g.Models.Count));
+            return list;
+        }
+
         /// <summary>Gom theo hang (khong phan biet hoa thuong), hang xep
         /// theo alphabet, mau trong hang giu thu tu cua co so du lieu.</summary>
         public static List<BrandGroup> GroupByBrand(IEnumerable<KeyboardModel> models)

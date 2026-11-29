@@ -31,11 +31,15 @@ namespace TienKeyboardStudio3
         public static readonly SolidColorBrush GlassBorder = new SolidColorBrush(Color.FromArgb(0x17, 0xFF, 0xFF, 0xFF));
         // v3.11 AULA-style: vien "dang chon" = trang trung tinh (khong con gradient)
         public static readonly SolidColorBrush SelBorder = new SolidColorBrush(Color.FromRgb(0xF4, 0xF4, 0xF6));
-        // v3.11.2: mau ranh BAT cua PillSwitch (che do AULA) + mau goc lop
-        // phu toi tren hinh nen. Ca hai duoc ApplyChromePalette (MainWindow)
-        // cap nhat THEO O MAU dang chon — GlassBorder/CardFill/SelBorder
-        // cung vay: doi .Color tren instance dung chung la moi control
-        // dang giu brush tu ve lai, khong can dung lai trang.
+        // v3.11.2: mau goc lop phu toi tren hinh nen duoc
+        // ApplyChromePalette (MainWindow) cap nhat THEO O MAU dang
+        // chon — GlassBorder/CardFill/SelBorder cung vay: doi .Color
+        // tren instance dung chung la moi control dang giu brush tu
+        // ve lai, khong can dung lai trang. (ToggleOn tung la mau
+        // ranh BAT cua PillSwitch; tu v3.18.7 PillSwitch dung hop
+        // dong ToggleVisuals — ranh BAT la gradient accent — nen
+        // brush nay chi con duoc ApplyChromePalette ghi, khong con
+        // noi doc.)
         public static readonly SolidColorBrush ToggleOn = new SolidColorBrush(Color.FromRgb(0xF4, 0xF4, 0xF6));
         public static Color ShadeBase = Color.FromRgb(0x0B, 0x0B, 0x10);
         // v3.11: true khi dang dung chu de "Nguyen ban" (chrome gradient ban
@@ -90,39 +94,34 @@ namespace TienKeyboardStudio3
         {
             base.Render(ctx);
             var rect = new Rect(0, 0, Bounds.Width, Bounds.Height);
-            // v3.11 AULA-style (port Preview v0.11.3): TAT = ranh DO, BAT =
-            // ranh TRANG + num toi. v3.11.2: mau BAT la ban sang NHUOM HUE
-            // cua o mau dang chon (UiBrushes.ToggleOn) — van sang/trang ve
-            // ban sac AULA nhung doi theo bang mau. Che do "Nguyen ban"
-            // (LegacyChrome): BAT = ranh GRADIENT tim->cyan + num trang
-            // (dung chrome ban truoc).
-            var offRed = Color.FromRgb(0xD9, 0x3A, 0x3E);
-            var onWhite = UiBrushes.ToggleOn.Color;
-            byte Lerp(byte a, byte b) => (byte)(a + (b - a) * _pos);
+            // v3.18.7: hop dong hinh thuc moi (ToggleVisuals): TAT =
+            // ranh xam toi trung tinh + num xam nhat ben TRAI; BAT =
+            // ranh gradient ACCENT cua app + num TRANG ben PHAI —
+            // khac nhau ca mau ranh, mau num lan vi tri num. Ban cu
+            // (TAT do tuoi + num trang, BAT trang nhat nhuom hue +
+            // num den) bi Tien phan anh la khong phan biet duoc BAT
+            // voi TAT trong modal plugin. Ky thuat ve: ranh TAT lam
+            // nen, phu gradient accent theo _pos (nhu nhanh
+            // LegacyChrome cu — nay dung cho moi che do chrome).
+            var off = ToggleVisuals.OffTrack;
             float rad = (float)(rect.Height / 2);
-            if (UiBrushes.LegacyChrome)
+            ctx.DrawRectangle(new SolidColorBrush(Color.FromRgb(off.R, off.G, off.B)), null, rect, rad, rad);
+            if (_pos > 0.001)
             {
-                ctx.DrawRectangle(new SolidColorBrush(offRed), null, rect, rad, rad);
-                if (_pos > 0.001)
-                {
-                    var gb = UiBrushes.AccentGradient();
-                    gb.Opacity = _pos;
-                    ctx.DrawRectangle(gb, null, rect, rad, rad);
-                }
+                var gb = UiBrushes.AccentGradient();
+                gb.Opacity = _pos;
+                ctx.DrawRectangle(gb, null, rect, rad, rad);
             }
-            else
-            {
-                var trackColor = Color.FromRgb(Lerp(offRed.R, onWhite.R), Lerp(offRed.G, onWhite.G), Lerp(offRed.B, onWhite.B));
-                ctx.DrawRectangle(new SolidColorBrush(trackColor), null, rect, rad, rad);
-            }
-            double kx = 3.5 + _pos * (rect.Width - rect.Height);
-            var knobRect = new Rect(kx, 3.5, rect.Height - 7, rect.Height - 7);
+            // Vien mo dinh hinh vien pill tren cac nen the toi/sang.
+            ctx.DrawRectangle(null, new Pen(new SolidColorBrush(Color.FromArgb(0x2E, 0xFF, 0xFF, 0xFF)), 1),
+                rect.Inflate(-0.5), rad - 0.5f, rad - 0.5f);
+            double knobSize = rect.Height - 7;
+            double kx = ToggleVisuals.KnobCenterX(_pos, rect.Width, rect.Height) - knobSize / 2.0;
+            var knobRect = new Rect(kx, 3.5, knobSize, knobSize);
             ctx.DrawEllipse(new SolidColorBrush(Color.FromArgb(0x40, 0, 0, 0)), null,
                 new Point(knobRect.Center.X, knobRect.Center.Y + 1.2), knobRect.Width / 2, knobRect.Height / 2);
-            var knobColor = UiBrushes.LegacyChrome
-                ? Color.FromRgb(0xFF, 0xFF, 0xFF)
-                : Color.FromRgb(Lerp(0xFF, 0x17), Lerp(0xFF, 0x17), Lerp(0xFF, 0x1D));
-            ctx.DrawEllipse(new SolidColorBrush(knobColor), null, knobRect.Center, knobRect.Width / 2, knobRect.Height / 2);
+            var kc = ToggleVisuals.Lerp(ToggleVisuals.OffKnob, ToggleVisuals.OnKnob, _pos);
+            ctx.DrawEllipse(new SolidColorBrush(Color.FromRgb(kc.R, kc.G, kc.B)), null, knobRect.Center, knobRect.Width / 2, knobRect.Height / 2);
         }
     }
 

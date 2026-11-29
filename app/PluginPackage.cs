@@ -365,9 +365,21 @@ namespace TienKeyboardStudio3
 
         /// <summary>Tim mot plugin da cai theo id manifest (null neu khong co).</summary>
         public static (PluginManifestDef Manifest, string Dir) FindInstalled(string manifestId)
+            => FindInList(ListInstalled(), manifestId);
+
+        /// <summary>
+        /// Logic thuan cua FindInstalled: tra cuu id manifest trong
+        /// danh sach da cai cho truoc (khop khong phan biet hoa
+        /// thuong; id null/rong hoac danh sach null -> khong thay).
+        /// Tach rieng de test duoc trang thai "da cai" sau khi cai
+        /// ma khong can cham vao dia.
+        /// </summary>
+        public static (PluginManifestDef Manifest, string Dir) FindInList(
+            List<(PluginManifestDef Manifest, string Dir)> installed, string manifestId)
         {
-            foreach (var it in ListInstalled())
-                if (string.Equals(it.Manifest.Id, manifestId, StringComparison.OrdinalIgnoreCase))
+            if (installed == null || string.IsNullOrEmpty(manifestId)) return (null, null);
+            foreach (var it in installed)
+                if (it.Manifest != null && string.Equals(it.Manifest.Id, manifestId, StringComparison.OrdinalIgnoreCase))
                     return it;
             return (null, null);
         }

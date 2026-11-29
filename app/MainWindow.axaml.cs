@@ -642,7 +642,7 @@ namespace TienKeyboardStudio3
         {
             _widgetTimer.IsEnabled = key == "tft";
             if (key == "tft") { UpdateWeatherLocText(); RenderWidgetFrame(); }
-            if (key == "store") RefreshMyPlugins();
+            if (key == "store") { RefreshMyPlugins(); RefreshStoreInstallStates(); }
             if (key == "rongyuan") RefreshRyPage();
             if (key == "mchose") RefreshMcPage();
             if (key == "sonix") RefreshSxPage();
@@ -935,22 +935,6 @@ namespace TienKeyboardStudio3
             stats.Children.Add(s1); Grid.SetColumn(s2, 1); stats.Children.Add(s2); Grid.SetColumn(s3, 2); stats.Children.Add(s3);
 
             var models = BuildModelGrid();
-            // v3.18.5 (muc 9): danh sach mau rat dai (hang tram mau) —
-            // mac dinh THU GON, chi con dong tieu de + phan so tong;
-            // bam mui ten moi xo ra luoi theo hang nhu truoc.
-            models.IsVisible = false;
-            var modelTotals = ModelCatalog.Totals(ModelDatabase.All);
-            var modelsToggle = new Button { Content = "▸" };
-            modelsToggle.Classes.Add("ghost");
-            modelsToggle.Click += (s, e) =>
-            {
-                models.IsVisible = !models.IsVisible;
-                modelsToggle.Content = models.IsVisible ? "▾" : "▸";
-            };
-            var modelsHeader = H(10,
-                Tb("Tất cả mẫu được hỗ trợ", "h2"),
-                Tb("Hỗ trợ " + modelTotals.Supported + "/" + modelTotals.Total + " mẫu", "sub"),
-                modelsToggle);
 
             _logBox = new TextBox
             {
@@ -981,7 +965,7 @@ namespace TienKeyboardStudio3
                 connectCard,
                 heroCard,
                 stats,
-                modelsHeader,
+                Tb("Tất cả mẫu được hỗ trợ", "h2"),
                 models,
                 Tb("“Hỗ trợ” = app dùng được với mẫu đó hôm nay; “Chưa hỗ trợ” = mới có trong danh sách, chưa có driver.", "faint"),
                 logCard);
@@ -1133,15 +1117,35 @@ namespace TienKeyboardStudio3
         // Pack; chi tiet kha nang nam o trang rieng cua tung ho giao thuc.
         // Bam vao mot mau van chon mau do nhu truoc; mau dang chon / ho tro
         // day du giu vien accent de nhan dien.
+        // v3.18.6: Tien dinh chinh — bo dong phan so CHUNG + mui ten
+        // chung cua 3.18.5; moi hang la MOT dong rieng dang
+        // "Hang • Ho tro/Tong" (vd "AULA • 67/82") kem mui ten rieng:
+        // bam mui ten hang nao chi xo/thu luoi mau cua hang do, cac
+        // hang khac giu nguyen. Moi luoi deu THU GON mac dinh.
         private Control BuildModelGrid()
         {
             var root = new StackPanel { Spacing = 16 };
+            var totalsByBrand = new Dictionary<string, (int Supported, int Total)>(StringComparer.OrdinalIgnoreCase);
+            foreach (var t in ModelCatalog.TotalsByBrand(ModelDatabase.All))
+                totalsByBrand[t.Brand] = (t.Supported, t.Total);
             foreach (var group in ModelCatalog.GroupByBrand(ModelDatabase.All))
             {
                 var section = new StackPanel { Spacing = 8 };
-                // v3.18.5 (muc 9): tieu de hang cung dang phan so.
-                section.Children.Add(Tb(group.Brand + " · " + group.SupportedCount + "/" + group.Models.Count + " mẫu", "h3"));
                 var wrap = new WrapPanel();
+                wrap.IsVisible = false; // thu gon mac dinh tung hang
+                var brandToggle = new Button { Content = "▸" };
+                brandToggle.Classes.Add("ghost");
+                brandToggle.Click += (s, e) =>
+                {
+                    wrap.IsVisible = !wrap.IsVisible;
+                    brandToggle.Content = wrap.IsVisible ? "▾" : "▸";
+                };
+                var (sup, tot) = totalsByBrand.TryGetValue(group.Brand, out var bt)
+                    ? bt
+                    : (group.SupportedCount, group.Models.Count);
+                section.Children.Add(H(8,
+                    Tb(group.Brand + " • " + sup + "/" + tot, "h3"),
+                    brandToggle));
                 foreach (var model in group.Models)
                 {
                     var m = model;
@@ -6950,6 +6954,24 @@ namespace TienKeyboardStudio3
             body.Children.Add(desc);
             var pillRow = H(6, pill);
             if (it.Idea) pillRow.Children.Add(IdeaBadge());
+            // v3.18.7: nhan "Da cai" cho goi tai duoc da cai tren may —
+            // an mac dinh; RefreshStoreInstallStates bat/tat theo kho
+            // plugin that (mo trang Cho, cai xong, xoa xong).
+            if (it.InstallUrl != null)
+            {
+                var installedBadge = new Border
+                {
+                    Background = new SolidColorBrush(Color.FromArgb(0x2E, 0x34, 0xD3, 0x99)),
+                    CornerRadius = new CornerRadius(999),
+                    Padding = new Thickness(8, 3),
+                    Child = new TextBlock { Text = "Đã cài", FontSize = 10, Foreground = new SolidColorBrush(Color.FromRgb(0x6E, 0xE7, 0xB7)) },
+                    HorizontalAlignment = HorizontalAlignment.Left,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    IsVisible = false,
+                };
+                pillRow.Children.Add(installedBadge);
+                _storeInstallBadges.Add((it, installedBadge));
+            }
             body.Children.Add(pillRow);
             body.Children.Add(footer);
             var stack = new StackPanel();
@@ -6964,6 +6986,17 @@ namespace TienKeyboardStudio3
             };
             card.PointerPressed += (s, e) => OpenPluginModal(it);
             return card;
+        }
+
+        // v3.18.7: dong bo nhan "Da cai" tren cac the Cho theo kho
+        // plugin thu cong that — goi khi mo trang Cho, sau khi cai
+        // xong tu modal, va sau khi xoa mot plugin da cai.
+        private void RefreshStoreInstallStates()
+        {
+            if (_storeInstallBadges.Count == 0) return;
+            var installed = PluginInstaller.ListInstalled();
+            foreach (var (item, badge) in _storeInstallBadges)
+                badge.IsVisible = PluginInstaller.FindInList(installed, item.Id).Manifest != null;
         }
 
         private Control BuildStorePage()
@@ -7019,6 +7052,7 @@ namespace TienKeyboardStudio3
                 wrap,
                 CardFlat(Tb("Plugin đang bật sẽ là màn hình chào mỗi lần mở app. Mục “Ý tưởng · đang phát triển” chưa dùng được.", "faint")));
             RefreshMyPlugins();
+            RefreshStoreInstallStates();
             return Scroll(root);
         }
 
@@ -7042,6 +7076,22 @@ namespace TienKeyboardStudio3
 
         private Control BuildPluginModalPanel(PluginItem it)
         {
+            // v3.18.7: goi tai duoc (InstallUrl) ma DA cai roi thi mo
+            // bang BAN THE DA CAI — dung CustomPluginItem giong het
+            // the "Plugin cua toi" (trang thai theo id custom:, cong
+            // tac bat/tat + cau hinh + Xem truoc + Xoa) — thay vi mai
+            // hien "Tai & cai" nhu chua cai. Giu anh bia cua the Cho
+            // cho khung xem truoc. Chua cai thi giu nguyen nhanh cai.
+            if (it.InstallUrl != null)
+            {
+                var (m, _) = PluginInstaller.FindInstalled(it.Id);
+                if (m != null)
+                {
+                    string thumb = it.Thumb;
+                    it = CustomPluginItem(m);
+                    it.Thumb = thumb;
+                }
+            }
             var state = GetPluginState(it.Id);
             var title = Tb(it.Name, "h2");
             title.VerticalAlignment = VerticalAlignment.Center;
@@ -7060,8 +7110,14 @@ namespace TienKeyboardStudio3
             };
 
             var enableSw = new PillSwitch { IsChecked = state.Enabled, IsEnabled = !it.Idea };
+            // v3.18.7: nhan "Bat" la tinh — de nham thanh trang thai.
+            // Them chu trang thai THAT canh cong tac (ToggleVisuals.
+            // StateText theo dung IsChecked), cap nhat trong Changed.
+            var enableState = Tb(ToggleVisuals.StateText(state.Enabled), "sub");
+            enableState.VerticalAlignment = VerticalAlignment.Center;
             enableSw.Changed += v =>
             {
+                enableState.Text = ToggleVisuals.StateText(v);
                 state.Enabled = v;
                 if (v && it.Cat == "boot")
                 {
@@ -7072,7 +7128,7 @@ namespace TienKeyboardStudio3
                 SaveUi();
                 RefreshGreetingStyleText();
             };
-            var enableRow = H(10, Tb("Bật", "h3"), enableSw);
+            var enableRow = H(10, Tb("Bật", "h3"), enableSw, enableState);
             enableRow.Children[0].VerticalAlignment = VerticalAlignment.Center;
             if (it.Idea) enableRow.Children.Add(Tb("Chưa bật được — đang phát triển", "faint"));
 
@@ -7088,7 +7144,7 @@ namespace TienKeyboardStudio3
                 // v3.18: goi du lieu chua cai — khong dung cong tac /
                 // cau hinh cua theme chay bang code; cai xong thi
                 // bat/tat + xem truoc o the "Plugin cua toi".
-                inner.Children.Add(Tb("Gói dữ liệu cài thêm — bấm “Tải & cài” để cài vào máy; sau khi cài, bật/tắt và xem trước ở mục “Plugin của tôi” phía trên.", "faint"));
+                inner.Children.Add(Tb("Gói dữ liệu cài thêm — bấm “Tải & cài” để cài vào máy; cài xong panel này tự chuyển thành bản đã cài (bật/tắt, cấu hình, xem trước) và plugin cũng xuất hiện ở mục “Plugin của tôi” phía trên.", "faint"));
             }
             else
             {
@@ -7103,11 +7159,27 @@ namespace TienKeyboardStudio3
                 // FinishImport lam moi "Plugin cua toi" + toast
                 // thanh cong); that bai thi toast them o day vi
                 // FinishImport chi ghi dong trang thai.
+                // v3.18.7: KHONG dong modal truoc khi cai nua — cai
+                // xong dung lai panel ngay trong modal dang mo:
+                // builder tu nhan trang thai da cai nen nut "Tai &
+                // cai" bien mat, thay bang ban da cai. That bai thi
+                // giu nguyen panel (van con nut "Tai & cai").
+                bool installing = false;
                 modalBtns.Add(PrimaryBtn("Tải & cài", async () =>
                 {
-                    ClosePluginModal();
-                    bool ok = await ImportFromUrlAsync(it.InstallUrl);
-                    if (!ok) ShowToast("Cài plugin “" + it.Name + "” thất bại — xem dòng trạng thái ở mục “Thêm plugin thủ công”.");
+                    if (installing) return;
+                    installing = true;
+                    try
+                    {
+                        bool ok = await ImportFromUrlAsync(it.InstallUrl);
+                        if (ok)
+                        {
+                            OpenPluginModal(it);
+                            RefreshStoreInstallStates();
+                        }
+                        else ShowToast("Cài plugin “" + it.Name + "” thất bại — xem dòng trạng thái ở mục “Thêm plugin thủ công”.");
+                    }
+                    finally { installing = false; }
                 }));
             }
             else
@@ -7158,13 +7230,18 @@ namespace TienKeyboardStudio3
             if (it.Cat == "boot")
             {
                 var voice = new PillSwitch { IsChecked = state.GetCfgBool("voice", true) };
+                // v3.18.7: chu trang thai that canh cong tac giong noi
+                // (cung ly do voi hang Bat o tren).
+                var voiceState = Tb(ToggleVisuals.StateText(voice.IsChecked), "sub");
+                voiceState.VerticalAlignment = VerticalAlignment.Center;
                 voice.Changed += v =>
                 {
+                    voiceState.Text = ToggleVisuals.StateText(v);
                     state.Config["voice"] = v.ToString();
                     SaveUi();
                     if (v) ShowToast("Đã lưu tuỳ chọn giọng nói — tính năng đọc thành tiếng đang phát triển, sẽ có ở bản sau.");
                 };
-                rows.Add(Row("Đọc bằng giọng nói (đang phát triển)", voice));
+                rows.Add(Row("Đọc bằng giọng nói (đang phát triển)", H(8, voice, voiceState)));
 
                 var volVal = Tb(state.GetCfgInt("volume", 90) + "%", "sub");
                 var vol = new Slider { Minimum = 0, Maximum = 100, Value = state.GetCfgInt("volume", 90), Width = 220 };
