@@ -1,6 +1,6 @@
 {
  "App": "Tien Vu Keyboard Studio",
- "Version": "3.18.0",
+ "Version": "3.18.1",
  "Author": "tiendz2k",
  "Files": {
   "Avalonia.Base.dll": "d453ec090ab58d2a6bc85e84738c6c96f8a9e94789c31fd94a9a071d5314dd0b",
@@ -41,6 +41,6 @@
   "av_libglesv2.dll": "9b203e40323b49dad29546a52b8b67d200bba8ff4cab9709a79cede23ba847d4",
   "libHarfBuzzSharp.dll": "eb76238c9e8e41d44b5a5b18167c4c5b39ca5db4277af5dbe92d730f0fc14a7d",
   "libSkiaSharp.dll": "9a0d95e8caaa852c70d085af6a40a744242172ad9ea3fd6bc7599875a8a1dbcd",
-  "TienVuUpdater.exe": "f199b63d677f408322a1e78aa0e5b62a7c2207302fbea9eda31d02b3c6d2085d"
+  "TienVuUpdater.exe": "2c4f58c484dbf016d2a8cde829fe4cfc30160f2818d0be8010645c767e1ee965"
  }
 }

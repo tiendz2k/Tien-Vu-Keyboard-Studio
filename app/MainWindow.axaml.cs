@@ -4002,17 +4002,11 @@ namespace TienKeyboardStudio3
                     ? "Đang stream lên đèn phím qua 0x20 (~17fps)."
                     : "Đã ngừng chạy lên đèn phím.");
             });
-            var tftBtn = WriteBtn("Nạp GIF này lên màn hình TFT", async () =>
-            {
-                if (selectedPath == null) { ShowToast("Hãy chọn một hiệu ứng đã tải trước nhé."); return; }
-                await UploadGifFileAsync(selectedPath, FitMode.Fill, null);
-            }, primary: false);
-
             var ledCard = Card(V(10,
                 Tb("Phát lên đèn phím — GIF→LED", "h2"),
                 ledKb,
                 ledStatus,
-                H(10, playBtn, sendBtn, tftBtn)));
+                H(10, playBtn, sendBtn)));
 
             var root = V(14,
                 Tb("Thư viện Online", "h1"),
