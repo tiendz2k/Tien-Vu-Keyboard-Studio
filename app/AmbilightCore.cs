@@ -185,6 +185,60 @@ namespace TienKeyboardStudio3
     }
 
     // =====================================================================
+    // v3.18.3 — TRANG THAI AMBILIGHT CHO UI (thuan logic): nhan nut bat/tat
+    // va dong trang thai tren the PHAI phan anh trang thai that cua
+    // player. Ban cu: nut tao voi chu "Bat Ambilight" roi khong bao gio
+    // doi nhan, dong trang thai do chinh tay bam ghi cung cau "Dang chay"
+    // — player dung (ClaimStream nhường kenh) hay hong duong chup/gui
+    // thi UI van bao dang chay, loi thi chi vao nhat ky (dang an).
+    // =====================================================================
+    public enum AmbiRunState { Stopped, Running, CaptureFailed, SendFailed }
+
+    public static class AmbilightUi
+    {
+        /// <summary>Nhan nut theo trang thai that: dang chay -> "Tat".</summary>
+        public static string ToggleLabel(bool running)
+            => running ? "Tắt Ambilight" : "Bật Ambilight";
+
+        /// <summary>Dong trang thai tren the theo trang thai that cua player.</summary>
+        public static string StatusText(AmbiRunState s)
+        {
+            switch (s)
+            {
+                case AmbiRunState.Running:
+                    return "Đang chạy Ambilight — mở phim/game lên xem đèn theo màu màn hình.";
+                case AmbiRunState.CaptureFailed:
+                    return "Ambilight đang bật nhưng KHÔNG chụp được màn hình — tính năng chỉ chụp màn hình chính trên Windows; video DRM hoặc game toàn màn hình độc quyền cũng có thể cho khung hình đen.";
+                case AmbiRunState.SendFailed:
+                    return "Ambilight đang bật nhưng KHÔNG gửi được màu xuống phím — kiểm tra cáp USB-C / kết nối bàn phím rồi thử bật lại.";
+                default:
+                    return "Đã tắt Ambilight.";
+            }
+        }
+    }
+
+    /// <summary>
+    /// v3.18.3 — Dem loi gui lien tiep xuong phim: SendSteps tra false
+    /// (frame bi bo o tang transport) hay nem loi deu tinh la mot lan
+    /// hong; du <see cref="Threshold"/> lan lien tiep thi coi la duong
+    /// gui hong (UI bao SendFailed), gui duoc mot frame la xoa dem.
+    /// </summary>
+    public sealed class SendFailureTracker
+    {
+        public const int Threshold = 3;
+        private int _consecutive;
+        public int Consecutive => _consecutive;
+        public bool IsFailing => _consecutive >= Threshold;
+        /// <summary>Ghi mot ket qua gui; tra ve true neu da dat nguong hong.</summary>
+        public bool Record(bool ok)
+        {
+            _consecutive = ok ? 0 : _consecutive + 1;
+            return IsFailing;
+        }
+        public void Reset() { _consecutive = 0; }
+    }
+
+    // =====================================================================
     // v3.16 — BO CHINH MAU Ambilight: co che ColorAdjustment cua
     // Hyperion.ng (MIT, © Hyperion Project) — cong thuc duoc port lai
     // theo mo ta trong bao cao nghien cuu ma nguon mo: gamma tung kenh,

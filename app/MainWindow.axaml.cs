@@ -537,12 +537,17 @@ namespace TienKeyboardStudio3
         // An/hien trang theo nang luc cua model dang chon (quy tac cua Tien:
         // phim khong co man hinh thi khong hien trang GIF/Widget; per-key chi
         // danh cho nen tang F75 Max).
+        // v3.18.2: cong them che do ket noi hien song — F75 Max khong day
+        // thi an gif/online/widget du model co man hinh (ConnectionModes).
         private void RefreshNavVisibility()
         {
             foreach (var (key, btn, _) in _nav)
             {
                 bool show = true;
                 if (key == "gif" || key == "widget") show = _selectedModel.HasScreen;
+                // v3.18.2: khong day thi an han cac muc GIF/TFT (gif,
+                // online, widget) — xem ConnectionModes.HiddenPages.
+                if (ConnectionModes.IsPageHidden(_f75ConnMode, key)) show = false;
                 if (key == "perkey") show = _selectedModel.FullSupport;
                 if (key == "kbbyv2") show = _selectedModel.Family == "kb_by_v2";
                 if (key == "rongyuan") show = _selectedModel.Family == "rongyuan";
@@ -563,7 +568,7 @@ namespace TienKeyboardStudio3
                              || _currentPage == "witmod" && _selectedModel.Family != "witmod"
                              || _currentPage == "dareu" && _selectedModel.Family != "dareu"
                              || _currentPage == "aulahub" && _selectedModel.Family != "aulahub";
-            if (curHidden) ShowPage("home");
+            if (curHidden || ConnectionModes.IsPageHidden(_f75ConnMode, _currentPage)) ShowPage("home");
         }
 
         private void ShowPage(string key)
@@ -950,6 +955,11 @@ namespace TienKeyboardStudio3
                 hasDisplayChannel: f75Ifaces.Any(i => i.MaxOutput >= F75Protocol.ChunkLength));
             if (max != null && _f75ConnMode != ConnectionMode.Unknown)
                 AppendLog("Chế độ kết nối F75 Max: " + ConnectionModes.CardLine(_f75ConnMode) + ".");
+            // v3.18.2: che do vua phan loai lai -> cap nhat ngay thanh
+            // ben (an/hien cac muc GIF theo che do) tren cung duong
+            // lam moi voi dong che do tren the thiet bi; RefreshNav-
+            // Visibility tu dua ve Tong quan neu trang dang mo bi an.
+            RefreshNavVisibility();
             if (max != null)
             {
                 // v3.11.2: the chi con ten + pill + MOT dong ngan (DeviceCardLine);
@@ -3663,6 +3673,17 @@ namespace TienKeyboardStudio3
         // mau median theo vung phim (ScreenSampler) -> stream 0x20.
         // Chup + lay mau tren thread nen; frame cham thi bo nhip, khong
         // xep hang (cung ky luat _sendBusy cua cac player khac).
+        // v3.18.3 (Tien bao "khong chay, den khong doi theo man hinh"):
+        // - Player tu bao trang thai THAT qua RunState + StateChanged de
+        //   the Ambilight phan anh dung (nhan nut Bat/Tat + dong trang
+        //   thai) — ke ca khi bi ClaimStream dung tu ben ngoai.
+        // - Tick duoc gia co: nhanh nen co try/catch va LUON post ve UI
+        //   thread de giai phong _busy (ban cu: mot exception khi chup/
+        //   lay mau lam _busy ket true vinh vien — player van "Running"
+        //   nhung khong bao gio gui nua, khong mot phan hoi nao).
+        // - Ket qua gui (SendSteps tra false / nem loi) duoc dem bang
+        //   SendFailureTracker: hong lien tiep thi bao SendFailed tren
+        //   the thay vi im lang trong nhat ky (dang an theo y Tien).
         private sealed class AmbilightPlayer
         {
             public readonly DispatcherTimer Timer = new DispatcherTimer();
@@ -3671,6 +3692,9 @@ namespace TienKeyboardStudio3
             public ExperimentalDevice Exp;
             public Action<string> Log;
             public Action Claim;
+            // v3.18.3: UI dang ky de cap nhat nhan nut + dong trang thai.
+            public Action StateChanged;
+            public AmbiRunState RunState { get; private set; } = AmbiRunState.Stopped;
             public int Mode = ScreenSampler.ModeFull;
             public int Fps = 15;
             public double Brightness = 1.0;
@@ -3679,6 +3703,7 @@ namespace TienKeyboardStudio3
             public ColorCorrectionSettings Correction = new ColorCorrectionSettings();
             public int SmoothingMs = 200;
             private readonly ColorSmoother _smoother = new ColorSmoother();
+            private readonly SendFailureTracker _sendHealth = new SendFailureTracker();
             private readonly System.Diagnostics.Stopwatch _clock = new System.Diagnostics.Stopwatch();
             private bool _busy;
             private bool _sendBusy;
@@ -3687,17 +3712,38 @@ namespace TienKeyboardStudio3
             public AmbilightPlayer() { Timer.Tick += Tick; }
             public bool Running => Timer.IsEnabled;
 
+            private void NotifyState()
+            {
+                try { StateChanged?.Invoke(); } catch { }
+            }
+
+            private void SetRunState(AmbiRunState s)
+            {
+                if (RunState == s) return;
+                RunState = s;
+                NotifyState();
+            }
+
             public void Start()
             {
                 Claim?.Invoke();
                 _smoother.Reset();
+                _sendHealth.Reset();
+                _captureFailed = false;
                 _clock.Restart();
                 Timer.Interval = TimeSpan.FromMilliseconds(1000 / Math.Max(10, Math.Min(20, Fps)));
                 Timer.Start();
+                RunState = AmbiRunState.Running;
+                NotifyState();
                 Tick(null, null);
             }
 
-            public void Stop() { Timer.Stop(); }
+            public void Stop()
+            {
+                Timer.Stop();
+                RunState = AmbiRunState.Stopped;
+                NotifyState();
+            }
 
             private void Tick(object sender, EventArgs e)
             {
@@ -3709,27 +3755,36 @@ namespace TienKeyboardStudio3
                 Task.Run(() =>
                 {
                     L99Protocol.StreamQuad[] quads = null;
-                    bool ok = ScreenCapture.CapturePrimaryBgra(192, 108, out var bgra);
-                    if (ok)
+                    bool ok = false;
+                    string error = null;
+                    try
                     {
-                        quads = ScreenSampler.SampleAll(bgra, 192, 108, mode, bl, br);
-                        // Pipeline Hyperion: lay mau -> CHINH MAU -> lam muot
-                        quads = ColorCorrection.ApplyToFrame(quads, corr);
+                        ok = ScreenCapture.CapturePrimaryBgra(192, 108, out var bgra);
+                        if (ok)
+                        {
+                            quads = ScreenSampler.SampleAll(bgra, 192, 108, mode, bl, br);
+                            // Pipeline Hyperion: lay mau -> CHINH MAU -> lam muot
+                            quads = ColorCorrection.ApplyToFrame(quads, corr);
+                        }
                     }
+                    catch (Exception ex) { ok = false; error = ex.Message; }
                     Dispatcher.UIThread.Post(() =>
                     {
                         _busy = false;
                         if (!Timer.IsEnabled) return;
                         if (!ok || quads == null)
                         {
+                            if (error != null) Log?.Invoke("Lỗi Ambilight (chụp/lấy mẫu): " + error);
                             if (!_captureFailed)
                             {
                                 _captureFailed = true;
                                 Log?.Invoke("Ambilight: không chụp được màn hình — tính năng chỉ chạy trên Windows (màn hình chính).");
                             }
+                            SetRunState(AmbiRunState.CaptureFailed);
                             return;
                         }
                         _captureFailed = false;
+                        SetRunState(_sendHealth.IsFailing ? AmbiRunState.SendFailed : AmbiRunState.Running);
                         double dt = Math.Max(0, Math.Min(0.5, _clock.Elapsed.TotalSeconds));
                         _clock.Restart();
                         quads = _smoother.Step(quads, dt, smoothMs);
@@ -3740,13 +3795,30 @@ namespace TienKeyboardStudio3
                         State.PaintMode = false;
                         Target?.InvalidateVisual();
                         if (Exp == null || _sendBusy) return;
+                        List<F75Protocol.Step> steps;
+                        try { steps = L99Protocol.BuildStreamFrameSteps(quads.ToList()); }
+                        catch (Exception ex) { Log?.Invoke("Lỗi Ambilight: " + ex.Message); return; }
                         _sendBusy = true;
-                        var steps = L99Protocol.BuildStreamFrameSteps(quads.ToList());
+                        var exp = Exp;
                         Task.Run(() =>
                         {
-                            try { Exp.SendSteps("Ambilight 0x20", steps); }
-                            catch (Exception ex) { Log?.Invoke("Lỗi Ambilight: " + ex.Message); }
-                            _sendBusy = false;
+                            bool sent = false;
+                            string sendError = null;
+                            try { sent = exp.SendSteps("Ambilight 0x20", steps); }
+                            catch (Exception ex) { sendError = ex.Message; }
+                            try
+                            {
+                                Dispatcher.UIThread.Post(() =>
+                                {
+                                    _sendBusy = false;
+                                    if (sendError != null) Log?.Invoke("Lỗi Ambilight: " + sendError);
+                                    bool failing = _sendHealth.Record(sent);
+                                    if (!Timer.IsEnabled) return;
+                                    if (failing) SetRunState(AmbiRunState.SendFailed);
+                                    else if (RunState == AmbiRunState.SendFailed) SetRunState(AmbiRunState.Running);
+                                });
+                            }
+                            catch { _sendBusy = false; }
                         });
                     });
                 });
@@ -4169,6 +4241,21 @@ namespace TienKeyboardStudio3
                 LuminanceMinimum = _ambiLumMin,
             };
             _ambiPlayer.SmoothingMs = _ambiSmoothingMs;
+        }
+
+        // v3.18.3: dieu khien tren the Ambilight (gan khi dung trang
+        // Per-key) — RefreshAmbiControls phan anh trang thai THAT cua
+        // player vao nhan nut + dong trang thai. Player bao qua
+        // StateChanged o moi Start/Stop (ke ca Stop do ClaimStream khi
+        // mot nguon stream khac chiem kenh) va moi chuyen trang thai
+        // chay/loi, nen ba thu — nhan nut, dong trang thai, player —
+        // khong con lech nhau nhu ban cu.
+        private Button _ambiBtn;
+        private TextBlock _ambiStatus;
+        private void RefreshAmbiControls()
+        {
+            if (_ambiBtn != null) _ambiBtn.Content = AmbilightUi.ToggleLabel(_ambiPlayer.Running);
+            if (_ambiStatus != null) _ambiStatus.Text = AmbilightUi.StatusText(_ambiPlayer.RunState);
         }
         private int _reactiveSelected = -1; // -1 tat; 0..2 ReactiveEffects
         // v3.15: day TFT nhanh — cache chuyen doi + cong day widget
@@ -5034,6 +5121,7 @@ namespace TienKeyboardStudio3
             _ambiPlayer.BlackLevel = _ambiBlackLevel;
             SyncAmbiCorrection();
             var ambiStatus = Tb("Đèn phím chạy theo màu trên màn hình chính của PC (xem phim/chơi game).", "sub");
+            _ambiStatus = ambiStatus; // v3.18.3: RefreshAmbiControls cap nhat theo trang thai that
             var (ambiModeSeg, _) = Segmented(new[] { "Toàn màn hình", "Viền màn hình" }, _ambiMode, i =>
             {
                 _ambiMode = i;
@@ -5091,12 +5179,15 @@ namespace TienKeyboardStudio3
             {
                 if (e.Property == Slider.ValueProperty) { _ambiLumMin = ambiLumMin.Value; SyncAmbiCorrection(); QueuePersistLighting(); }
             };
-            var ambiBtn = GhostBtn("Bật Ambilight", () =>
+            // v3.18.3: nhan nut + dong trang thai do player tu bao qua
+            // StateChanged -> RefreshAmbiControls (khong ghi cung o day
+            // nua — ban cu ghi cau "Dang chay" vo dieu kien nen player
+            // hong/dung ma UI van bao dang chay).
+            var ambiBtn = GhostBtn(AmbilightUi.ToggleLabel(false), () =>
             {
                 if (_ambiPlayer.Running)
                 {
                     _ambiPlayer.Stop();
-                    ambiStatus.Text = "Đã tắt Ambilight.";
                 }
                 else
                 {
@@ -5106,9 +5197,10 @@ namespace TienKeyboardStudio3
                     _ambiPlayer.BlackLevel = _ambiBlackLevel;
                     SyncAmbiCorrection();
                     _ambiPlayer.Start();
-                    ambiStatus.Text = "Đang chạy Ambilight — mở phim/game lên xem đèn theo màu màn hình.";
                 }
             });
+            _ambiBtn = ambiBtn;
+            _ambiPlayer.StateChanged = RefreshAmbiControls;
             var ambiCard = Card(V(12,
                 Tb("Ambilight — đèn theo màn hình PC (stream 0x20)", "h2"),
                 ambiKb,

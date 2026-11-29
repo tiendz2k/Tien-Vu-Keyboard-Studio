@@ -1,3 +1,5 @@
+using System;
+
 namespace TienKeyboardStudio3
 {
     // =====================================================================
@@ -14,6 +16,13 @@ namespace TienKeyboardStudio3
     // TFT (ung dung tham chieu cung nen tang cung khong ho tro 2.4G).
     // File nay THUAN LOGIC de unit test duoc; phan quet HID that nam
     // o MainWindow (ScanDevicesAsync) va F75Device.Enumerate.
+    //
+    // v3.18.2 — Mo rong quy tac cua Tien: ket noi KHONG DAY thi khong
+    // can HIEN cac muc GIF/TFT tren thanh ben nua (Man hinh GIF, Thu
+    // vien Online, Widget TFT) — an han khoi nav, cam cap lai tu
+    // hien. Logic an/hien nam o day (HiddenPages / IsPageHidden);
+    // MainWindow.RefreshNavVisibility ap dung len tung nut nav va
+    // tu dua ve Tong quan neu trang dang mo vua bi an.
     // =====================================================================
 
     /// <summary>Che do ket noi cua phien F75 Max dang song.</summary>
@@ -75,6 +84,28 @@ namespace TienKeyboardStudio3
                     return new ConnectionCapabilities { CanLighting = true, CanStreamGif = true, CanPushTft = true };
             }
         }
+
+        /// <summary>
+        /// Cac khoa trang chi co y nghia khi cam CAP (toan bo la
+        /// GIF/TFT): trang GIF man TFT, Thu vien Online (GIF cho den
+        /// phim + man TFT) va Widget TFT. Trang Per-key KHONG nam
+        /// trong danh sach nay — den phim van chinh duoc khong day,
+        /// cong stream GIF cua no da chan rieng tu v3.18.
+        /// </summary>
+        public static readonly string[] CableOnlyPages = { "gif", "online", "widget" };
+
+        /// <summary>
+        /// Tap khoa trang bi an khoi thanh ben theo che do ket noi:
+        /// Khong day an dung CableOnlyPages; Cap va Unknown khong an
+        /// gi (Unknown = chua ro phien / khong phai F75 Max — khong
+        /// an nham nhu nguyen tac khong chan cua For).
+        /// </summary>
+        public static string[] HiddenPages(ConnectionMode mode)
+            => mode == ConnectionMode.Wireless ? CableOnlyPages : Array.Empty<string>();
+
+        /// <summary>Trang nay co bi an boi che do ket noi khong.</summary>
+        public static bool IsPageHidden(ConnectionMode mode, string pageKey)
+            => pageKey != null && Array.IndexOf(HiddenPages(mode), pageKey) >= 0;
 
         /// <summary>Dong trang thai ngan tren the thiet bi o Tong quan;
         /// null khi Unknown (the giu dong mac dinh cua DeviceCardLine).</summary>
