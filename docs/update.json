@@ -1,6 +1,6 @@
 {
   "version": "3.18.0",
-  "notes": "Nạp GIF từ file tách theo đích: thẻ GIF → đèn phím và trang Màn hình GIF đều có nút “Nạp GIF từ file…” — chọn file .gif trên máy, app tự gắn đúng nhóm LED/TFT và nạp luôn. Hai chủ đề mới Anime + Vũ trụ, ba hình nền mới, chủ đề Cực quang có màu riêng, nút nạp GIF TFT đổi tên “Nạp lên màn TFT”. Tách chế độ kết nối: cắm cáp đầy đủ tính năng, Bluetooth/đầu thu 2.4G chỉ chỉnh đèn phím.",
-  "lightUrl": "https://drive.google.com/uc?export=download&id=1vu0JI5vZsum2w5uxkWRlYIr2EDcF5Ub-",
-  "sha256": "01d9d6c1ebe54abe9de27fa8ff87a611a6610c7d1ea2d110015b40f97c0ba83d"
+  "notes": "Nạp GIF từ file tách theo đích: thẻ GIF → đèn phím và trang Màn hình GIF đều có nút “Nạp GIF từ file…” — chọn file .gif trên máy, app tự gắn đúng nhóm LED/TFT và nạp luôn. Hai chủ đề mới Anime + Vũ trụ, ba hình nền mới, chủ đề Cực quang có màu riêng, nút nạp GIF TFT đổi tên “Nạp lên màn TFT”. Tách chế độ kết nối: cắm cáp đầy đủ tính năng, Bluetooth/đầu thu 2.4G chỉ chỉnh đèn phím. Chợ plugin thêm 8 màn chào cài trực tiếp bằng nút “Tải & cài”; thư viện GIF tích hợp đồng bộ 36 GIF / 9 nhóm.",
+  "lightUrl": "https://drive.google.com/uc?export=download&id=1ny6ycdALNFWgvZ-rYAx4x2Me4efOFYro",
+  "sha256": "c0cfc10eb2d15ccb935372c13b773d547fed0245ccd25b0159f8dd95fd13412a"
 }

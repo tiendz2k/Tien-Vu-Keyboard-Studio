@@ -401,7 +401,7 @@ namespace TienKeyboardStudio3
                 CornerRadius = new CornerRadius(14), ClipToBounds = true,
                 Width = 64, Height = 64, Child = logoImg,
             };
-            var aboutPara = Tb("Phiên bản 3.18.0 — Nạp GIF thủ công tách theo đích: thẻ GIF → đèn phím (trang Per-key) và mục Thêm GIF (trang Màn hình GIF) đều có nút “Nạp GIF từ file…” — chọn thẳng file .gif trên máy (chọn được nhiều file cùng lúc), app chép vào thư viện “Của tôi”, gắn đúng nhóm theo trang đang đứng (đèn LED / màn TFT) và tự nạp/chọn luôn file đầu tiên. Chủ đề Cực quang nay có cặp màu riêng ngọc lục bảo → tím violet, không còn trùng với Nguyên bản. Nút đẩy GIF ở trang Màn hình GIF đổi tên thành “Nạp lên màn TFT” cho rõ đích đến. Thêm hai chủ đề Anime (hồng → xanh dương) và Vũ trụ (chàm sâu → tím) cùng ba hình nền Anime / Kiếm hiệp / Tu tiên. Tách chế độ kết nối: cắm cáp thì đầy đủ tính năng, còn Bluetooth / đầu thu 2.4G chỉ chỉnh đèn phím — stream GIF và đẩy màn TFT sẽ được nhắc cắm cáp, thẻ thiết bị ở Tổng quan hiện rõ chế độ. Kèm toàn bộ thay đổi của 3.17.1 — Bản vá nóng: sửa lỗi tải bản cập nhật trong app (gói zip lớn trên Google Drive bị tải nhầm thành trang HTML trung gian nên báo sai mã băm SHA-256; nay app tự đi tiếp qua trang đó để lấy đúng file zip). Kèm toàn bộ thay đổi của 3.17.0 — Cập nhật một nút bấm: bấm “Cập nhật ngay” trong Cài đặt → Cập nhật là app tự tải, kiểm băm, đóng, thay bản mới và mở lại (cài đặt và dữ liệu giữ nguyên). Sửa hiệu ứng gõ phím phản ứng không lên đèn trên phím thật (gửi frame mới nhất thay vì bỏ frame khi kênh bận) và thêm dòng “Phím vừa nhận” để tự kiểm chứng. Tách nhóm GIF: trang Màn hình GIF chỉ còn GIF cho màn TFT, GIF dải rộng cho đèn phím nằm ở trang Per-key / Thư viện Online, có nút chuyển nhóm từng GIF. Sửa lỗi gửi màu 0x23 báo “thiết bị không ACK bước Commit” (bắt tay 0xF5 trước phiên, gửi lại Commit khi thiết bị chưa sẵn sàng, bước F0 lỗi không còn làm hỏng cả lần ghi). Widget Đang phát trên TFT bố cục lại: tên bài xuống dưới ảnh bìa, chữ thu nhỏ dần và chạy marquee nếu quá dài, thanh tiến trình và thời gian luôn hiện đủ. Kế thừa: Ambilight + bộ chỉnh màu, Now Playing thật qua SMTC, kho scheme đèn cộng đồng + mã chia sẻ TVKS1, lịch trình đèn theo giờ, đẩy TFT nhanh nhờ cache chuyển đổi; không Dry-run, không công tắc thử nghiệm — mọi thao tác áp dụng trực tiếp xuống phím (các họ khác vẫn định danh bằng probe đọc trước khi ghi); chế độ màu Đơn sắc / Đa sắc; bộ chọn màu tự do; trạng thái đèn được nhớ. F75 Max hỗ trợ đầy đủ; các họ còn lại chưa kiểm chứng trên phần cứng thật.", "sub");
+            var aboutPara = Tb("Phiên bản 3.18.0 — Nạp GIF thủ công tách theo đích: thẻ GIF → đèn phím (trang Per-key) và mục Thêm GIF (trang Màn hình GIF) đều có nút “Nạp GIF từ file…” — chọn thẳng file .gif trên máy (chọn được nhiều file cùng lúc), app chép vào thư viện “Của tôi”, gắn đúng nhóm theo trang đang đứng (đèn LED / màn TFT) và tự nạp/chọn luôn file đầu tiên. Chủ đề Cực quang nay có cặp màu riêng ngọc lục bảo → tím violet, không còn trùng với Nguyên bản. Nút đẩy GIF ở trang Màn hình GIF đổi tên thành “Nạp lên màn TFT” cho rõ đích đến. Thêm hai chủ đề Anime (hồng → xanh dương) và Vũ trụ (chàm sâu → tím) cùng ba hình nền Anime / Kiếm hiệp / Tu tiên. Tách chế độ kết nối: cắm cáp thì đầy đủ tính năng, còn Bluetooth / đầu thu 2.4G chỉ chỉnh đèn phím — stream GIF và đẩy màn TFT sẽ được nhắc cắm cáp, thẻ thiết bị ở Tổng quan hiện rõ chế độ. Chợ plugin có thêm 8 màn chào dữ liệu (Kiếm Hiệp, Tu Tiên, Anime, Vũ Trụ, Tương Lai, Cơ Giáp, Cực Quang, Đại Dương) với nút “Tải & cài” ngay trong panel của thẻ — cài xong bật ở mục Plugin của tôi. Kèm toàn bộ thay đổi của 3.17.1 — Bản vá nóng: sửa lỗi tải bản cập nhật trong app (gói zip lớn trên Google Drive bị tải nhầm thành trang HTML trung gian nên báo sai mã băm SHA-256; nay app tự đi tiếp qua trang đó để lấy đúng file zip). Kèm toàn bộ thay đổi của 3.17.0 — Cập nhật một nút bấm: bấm “Cập nhật ngay” trong Cài đặt → Cập nhật là app tự tải, kiểm băm, đóng, thay bản mới và mở lại (cài đặt và dữ liệu giữ nguyên). Sửa hiệu ứng gõ phím phản ứng không lên đèn trên phím thật (gửi frame mới nhất thay vì bỏ frame khi kênh bận) và thêm dòng “Phím vừa nhận” để tự kiểm chứng. Tách nhóm GIF: trang Màn hình GIF chỉ còn GIF cho màn TFT, GIF dải rộng cho đèn phím nằm ở trang Per-key / Thư viện Online, có nút chuyển nhóm từng GIF. Sửa lỗi gửi màu 0x23 báo “thiết bị không ACK bước Commit” (bắt tay 0xF5 trước phiên, gửi lại Commit khi thiết bị chưa sẵn sàng, bước F0 lỗi không còn làm hỏng cả lần ghi). Widget Đang phát trên TFT bố cục lại: tên bài xuống dưới ảnh bìa, chữ thu nhỏ dần và chạy marquee nếu quá dài, thanh tiến trình và thời gian luôn hiện đủ. Kế thừa: Ambilight + bộ chỉnh màu, Now Playing thật qua SMTC, kho scheme đèn cộng đồng + mã chia sẻ TVKS1, lịch trình đèn theo giờ, đẩy TFT nhanh nhờ cache chuyển đổi; không Dry-run, không công tắc thử nghiệm — mọi thao tác áp dụng trực tiếp xuống phím (các họ khác vẫn định danh bằng probe đọc trước khi ghi); chế độ màu Đơn sắc / Đa sắc; bộ chọn màu tự do; trạng thái đèn được nhớ. F75 Max hỗ trợ đầy đủ; các họ còn lại chưa kiểm chứng trên phần cứng thật.", "sub");
             aboutPara.MaxWidth = 640; // cot ngang H() cho chieu rong vo han — gioi han de chu xuong dong trong the
             var aboutTexts = V(4,
                 Tb("Tien Vu Keyboard Studio", "h2"),
@@ -1198,8 +1198,18 @@ namespace TienKeyboardStudio3
 
         private async Task ImportFromUrlAsync()
         {
-            string url = (_importUrlBox?.Text ?? "").Trim();
-            if (url.Length == 0) { SetImportStatus("Hãy dán link .zip hoặc link repo GitHub vào ô trên trước đã."); return; }
+            await ImportFromUrlAsync((_importUrlBox?.Text ?? "").Trim());
+        }
+
+        // v3.18: ban co tham so — nut "Tai & cai" tren the Cho plugin
+        // goi thang vao day voi InstallUrl cua the; dung NGUYEN duong
+        // tai/cai cua luong thu cong (GitHubZip -> InstallFromZip ->
+        // FinishImport: lam moi "Plugin cua toi" + toast thanh cong).
+        // Tra ve true neu cai thanh cong de noi goi biet ma bao loi.
+        private async Task<bool> ImportFromUrlAsync(string url)
+        {
+            url = (url ?? "").Trim();
+            if (url.Length == 0) { SetImportStatus("Hãy dán link .zip hoặc link repo GitHub vào ô trên trước đã."); return false; }
             string tmpZip = Path.Combine(Path.GetTempPath(), "tvks-plugin-dl-" + Guid.NewGuid().ToString("N") + ".zip");
             try
             {
@@ -1227,7 +1237,7 @@ namespace TienKeyboardStudio3
                 else
                 {
                     SetImportStatus("Link không hợp lệ: chỉ chấp nhận link .zip trực tiếp (http/https) hoặc link repo dạng github.com/<tên>/<repo>.");
-                    return;
+                    return false;
                 }
                 using (var http = NewPluginHttp())
                 using (var resp = await http.GetAsync(zipUrl, HttpCompletionOption.ResponseHeadersRead))
@@ -1236,16 +1246,17 @@ namespace TienKeyboardStudio3
                     if (resp.Content.Headers.ContentLength > PluginInstaller.MaxZipBytes)
                     {
                         SetImportStatus("Gói quá lớn (>60 MB) — không tải.");
-                        return;
+                        return false;
                     }
                     using (var fs = File.Create(tmpZip))
                         await resp.Content.CopyToAsync(fs);
                 }
-                InstallDownloadedZip(tmpZip);
+                return InstallDownloadedZip(tmpZip);
             }
             catch (Exception ex)
             {
                 SetImportStatus("Tải/cài plugin thất bại: " + ex.Message);
+                return false;
             }
             finally
             {
@@ -1282,10 +1293,11 @@ namespace TienKeyboardStudio3
             }
         }
 
-        private void InstallDownloadedZip(string zipPath)
+        private bool InstallDownloadedZip(string zipPath)
         {
             var check = PluginInstaller.InstallFromZip(zipPath, out _);
             FinishImport(check);
+            return check.Ok;
         }
 
         private void FinishImport(PluginValidation check)

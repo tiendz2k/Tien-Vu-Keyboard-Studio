@@ -6453,6 +6453,7 @@ namespace TienKeyboardStudio3
             public string Attribution; // v3.10: ghi cong ben thu ba — tu v3.11.1 chi con o Gioi thieu + README/NOTICE, modal khong hien nua
             public bool BuiltIn;
             public bool Idea; // true = "Y tuong/dang phat trien": nhan ro, khoa bat
+            public string InstallUrl; // v3.18: link .zip tai & cai thang tu panel cua the (null = the thuong/y tuong, khong co nut cai)
         }
 
         private static readonly Dictionary<string, Bitmap> ThumbCache = new Dictionary<string, Bitmap>();
@@ -6529,6 +6530,81 @@ namespace TienKeyboardStudio3
                 Desc = "Màn hình chào riêng của Tien Vu: vệt sáng cầu vồng quét qua hàng phím + logo Mẫu F.",
                 Detail = "Đây là màn hình chào mặc định của app — vệt sáng quét ngang hàng phím trong ~2 giây, bấm hoặc nhấn Esc để bỏ qua. Xem lại bất cứ lúc nào ở Cài đặt → Giao diện.",
                 Meta = "Phiên bản 1.0.0 · Có sẵn trong app · Miễn phí", Thumb = "thumb-tien-galaxy.png", BuiltIn = true,
+            },
+            // v3.18: 8 goi man chao DU LIEU cai them — phat hanh tai
+            // repo tvks-plugins (GitHub Releases v1.0.0); nut "Tai &
+            // cai" trong panel cua the chay thang ImportFromUrlAsync.
+            new PluginItem
+            {
+                Id = "kiem-hiep-son-ha",
+                Name = "Kiếm Hiệp — Sơn Hà Kiếm Khí", Author = "tiendz2k", Cat = "boot", CatLabel = "Hiệu ứng khởi động",
+                Desc = "Màn chào kiếm hiệp: núi ngọc phủ sương, trúc lâm hai bên và vệt kiếm khí cyan quét sáng giữa màn hình.",
+                Detail = "Màn chào dữ liệu 5 cảnh (10,4 giây): nền núi ngọc nhiều lớp chìm trong sương với thanh kiếm phát sáng kiếm khí cyan và vệt chém chéo → tiêu đề \"KIEM KHI SON HA\" → 3 dòng nạp kiểu terminal (\"nạp kiếm khí sơn hà\", \"trúc lâm phong khởi\", \"chào mừng hiệp khách trở lại\") → GIF hạt kiếm khí bay lên → logo app. Toàn bộ hình ảnh sinh thủ tục bằng code, không dùng tư liệu của ai. Cài bằng file .zip (mục Thêm plugin thủ công) hoặc link repo GitHub khi đã phát hành.",
+                Meta = "Phiên bản 1.0.0 · Gói dữ liệu cài thêm · Miễn phí · Của app", Thumb = "thumb-kiem-hiep-son-ha.png",
+                InstallUrl = "https://github.com/tiendz2k/tvks-plugins/releases/download/v1.0.0/kiem-hiep-son-ha.zip",
+            },
+            new PluginItem
+            {
+                Id = "tu-tien-van-hai",
+                Name = "Tu Tiên — Vân Hải Tiên Cung", Author = "tiendz2k", Cat = "boot", CatLabel = "Hiệu ứng khởi động",
+                Desc = "Màn chào tu tiên: đảo tiên lơ lửng trên biển mây vàng, dòng linh khí cyan uốn lượn nối các tiên cung dưới nắng sớm.",
+                Detail = "Màn chào dữ liệu 5 cảnh (10,4 giây): bốn đảo tiên mang tháp 3 tầng mái đỏ viền vàng trôi trên biển mây vàng bình minh, hai dòng linh khí cyan phát sáng uốn lượn nối các đảo → tiêu đề \"VAN HAI TIEN CUNG\" → 3 dòng nạp (\"linh khí hội tụ\", \"tiên cung khai môn\", \"chào mừng đạo hữu trở lại\") → GIF hạt linh khí bay lên → logo app. Hình ảnh sinh thủ tục 100% bằng code. Cài bằng file .zip hoặc link repo GitHub khi đã phát hành.",
+                Meta = "Phiên bản 1.0.0 · Gói dữ liệu cài thêm · Miễn phí · Của app", Thumb = "thumb-tu-tien-van-hai.png",
+                InstallUrl = "https://github.com/tiendz2k/tvks-plugins/releases/download/v1.0.0/tu-tien-van-hai.zip",
+            },
+            new PluginItem
+            {
+                Id = "anime-anh-dao",
+                Name = "Anime — Bầu Trời Anh Đào", Author = "tiendz2k", Cat = "boot", CatLabel = "Hiệu ứng khởi động",
+                Desc = "Màn chào anime: bầu trời pastel hoàng hôn, cây anh đào nở rộ, cánh hoa bay và cổng torii xa trên đồi cỏ xanh.",
+                Detail = "Màn chào dữ liệu 5 cảnh (10,4 giây): bầu trời pastel tím–hồng–cam, mây mềm, cây anh đào nở rộ bên đồi cỏ và cổng torii nhỏ ở xa → tiêu đề \"BAU TROI ANH DAO\" → 3 dòng nạp (\"cánh hoa anh đào bay\", \"hoàng hôn pastel\", \"chào mừng bạn trở lại\") → GIF cánh hoa rơi lả tả → logo app. Phong cách minh hoạ phẳng hiện đại, hình ảnh gốc sinh bằng code — không dùng nhân vật/tư liệu anime có bản quyền. Cài bằng file .zip hoặc link repo GitHub khi đã phát hành.",
+                Meta = "Phiên bản 1.0.0 · Gói dữ liệu cài thêm · Miễn phí · Của app", Thumb = "thumb-anime-anh-dao.png",
+                InstallUrl = "https://github.com/tiendz2k/tvks-plugins/releases/download/v1.0.0/anime-anh-dao.zip",
+            },
+            new PluginItem
+            {
+                Id = "vu-tru-tinh-van",
+                Name = "Vũ Trụ — Tinh Vân Vô Tận", Author = "tiendz2k", Cat = "boot", CatLabel = "Hiệu ứng khởi động",
+                Desc = "Màn chào vũ trụ: tinh vân tím–cyan sâu thẳm, trường sao lấp lánh, sao băng và hành tinh vành đai ở góc trời.",
+                Detail = "Màn chào dữ liệu 5 cảnh (10,4 giây): tinh vân nhiều lớp tím/xanh ngọc/hồng tím với hơn 800 ngôi sao, một sao băng và hành tinh vành đai phát rim-light ở góc trái → tiêu đề \"TINH VAN VO TAN\" → 3 dòng nạp (\"quét trường sao\", \"liên kết quỹ đạo\", \"chào mừng nhà du hành trở lại\") → GIF sao nhấp nháy → logo app. Hình ảnh sinh thủ tục bằng nhiễu fractal, không dùng ảnh chụp có bản quyền. Cài bằng file .zip hoặc link repo GitHub khi đã phát hành.",
+                Meta = "Phiên bản 1.0.0 · Gói dữ liệu cài thêm · Miễn phí · Của app", Thumb = "thumb-vu-tru-tinh-van.png",
+                InstallUrl = "https://github.com/tiendz2k/tvks-plugins/releases/download/v1.0.0/vu-tru-tinh-van.zip",
+            },
+            new PluginItem
+            {
+                Id = "cong-nghe-tuong-lai",
+                Name = "Tương Lai — Lưới Neon", Author = "tiendz2k", Cat = "boot", CatLabel = "Hiệu ứng khởi động",
+                Desc = "Màn chào công nghệ tương lai: vòng HUD neon xoay, lưới dữ liệu phối cảnh và hai tông cyan–magenta trên nền đêm.",
+                Detail = "Màn chào dữ liệu 5 cảnh (10,4 giây): lưới phối cảnh cyan chạy về chân trời magenta, hệ vòng HUD đồng tâm cyan–magenta với vạch chia độ và lõi sáng ở tâm, hai bên là nút mạch điện tử → tiêu đề \"HE THONG TUONG LAI\" → 3 dòng nạp (\"khởi tạo lõi neon\", \"đồng bộ lưới dữ liệu\", \"chào mừng người dùng trở lại\") → GIF vòng HUD xoay liên tục → logo app. Hình ảnh sinh thủ tục 100% bằng code. Cài bằng file .zip hoặc link repo GitHub khi đã phát hành.",
+                Meta = "Phiên bản 1.0.0 · Gói dữ liệu cài thêm · Miễn phí · Của app", Thumb = "thumb-cong-nghe-tuong-lai.png",
+                InstallUrl = "https://github.com/tiendz2k/tvks-plugins/releases/download/v1.0.0/cong-nghe-tuong-lai.zip",
+            },
+            new PluginItem
+            {
+                Id = "co-giap-loi-nang-luong",
+                Name = "Cơ Giáp — Lõi Năng Lượng", Author = "tiendz2k", Cat = "boot", CatLabel = "Hiệu ứng khởi động",
+                Desc = "Màn chào cơ giáp: khung giáp lục giác thép xám, kính ngắm cam phát sáng và lõi năng lượng rực cháy ở ngực giáp.",
+                Detail = "Màn chào dữ liệu 5 cảnh (10,4 giây): bóng cơ giáp góc cạnh trên nền hoa văn lục giác thép xám, hào quang teal sau lưng, kính ngắm cam rực và lõi năng lượng vòng teal–tâm cam ở ngực, sọc cảnh báo ở góc → tiêu đề \"CO GIAP KHOI DONG\" → 3 dòng nạp (\"kiểm tra khung giáp\", \"lõi năng lượng 100%\", \"chào mừng phi công trở lại\") → GIF tia lửa bay lên → logo app. Thiết kế gốc sinh bằng code — không dùng mẫu giáp/nhân vật có bản quyền. Cài bằng file .zip hoặc link repo GitHub khi đã phát hành.",
+                Meta = "Phiên bản 1.0.0 · Gói dữ liệu cài thêm · Miễn phí · Của app", Thumb = "thumb-co-giap-loi-nang-luong.png",
+                InstallUrl = "https://github.com/tiendz2k/tvks-plugins/releases/download/v1.0.0/co-giap-loi-nang-luong.zip",
+            },
+            new PluginItem
+            {
+                Id = "cuc-quang-hien-dai",
+                Name = "Cực Quang — Sóng Hiện Đại", Author = "tiendz2k", Cat = "boot", CatLabel = "Hiệu ứng khởi động",
+                Desc = "Màn chào cực quang tối giản, hiện đại: dải sóng ngọc lục bảo chuyển tím mềm mại trôi trên nền trời đêm sâu.",
+                Detail = "Màn chào dữ liệu 5 cảnh (10,4 giây): ba dải cực quang mềm emerald → teal → violet trôi ngang trời đêm đầy sao, bố cục tối giản nhiều khoảng thở kiểu hiện đại → tiêu đề \"CUC QUANG HIEN DAI\" → 3 dòng nạp (\"dải sóng cực quang\", \"phổ màu emerald - violet\", \"chào mừng bạn trở lại\") → GIF sóng cực quang dịch pha liên tục → logo app. Tông màu khớp ô chủ đề \"Cực quang\" mới của v3.18. Hình ảnh sinh thủ tục 100% bằng code. Cài bằng file .zip hoặc link repo GitHub khi đã phát hành.",
+                Meta = "Phiên bản 1.0.0 · Gói dữ liệu cài thêm · Miễn phí · Của app", Thumb = "thumb-cuc-quang-hien-dai.png",
+                InstallUrl = "https://github.com/tiendz2k/tvks-plugins/releases/download/v1.0.0/cuc-quang-hien-dai.zip",
+            },
+            new PluginItem
+            {
+                Id = "dai-duong-anh-trang",
+                Name = "Đại Dương — Ánh Trăng Xanh", Author = "tiendz2k", Cat = "boot", CatLabel = "Hiệu ứng khởi động",
+                Desc = "Màn chào đại dương: trăng tròn phản chiếu lấp lánh trên mặt nước xanh sâu, sóng gợn nhiều lớp dưới trời sao.",
+                Detail = "Màn chào dữ liệu 5 cảnh (10,4 giây): trăng tròn phát hào quang trên mặt biển xanh sâu, cột phản chiếu gồm hàng trăm vệt sáng vỡ lấp lánh và sóng gợn ba lớp ở tiền cảnh → tiêu đề \"ANH TRANG DAI DUONG\" → 3 dòng nạp (\"sóng vỗ nhịp ánh trăng\", \"phản chiếu mặt nước\", \"chào mừng bạn trở lại\") → GIF vệt trăng nhấp nháy trên sóng → logo app. Hình ảnh sinh thủ tục 100% bằng code. Cài bằng file .zip hoặc link repo GitHub khi đã phát hành.",
+                Meta = "Phiên bản 1.0.0 · Gói dữ liệu cài thêm · Miễn phí · Của app", Thumb = "thumb-dai-duong-anh-trang.png",
+                InstallUrl = "https://github.com/tiendz2k/tvks-plugins/releases/download/v1.0.0/dai-duong-anh-trang.zip",
             },
         };
 
@@ -6723,17 +6799,42 @@ namespace TienKeyboardStudio3
             inner.Children.Add(Tb(it.Detail, "sub"));
             // v3.11.1: modal khong con dong ghi cong (da gom ve Gioi thieu).
             inner.Children.Add(new Border { Height = 1, Background = new SolidColorBrush(Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF)) });
-            inner.Children.Add(enableRow);
-            foreach (var row in PluginConfigRows(it, state)) inner.Children.Add(row);
-            var modalBtns = new List<Control>
+            if (it.InstallUrl != null)
             {
-                PrimaryBtn("Xem trước", () =>
+                // v3.18: goi du lieu chua cai — khong dung cong tac /
+                // cau hinh cua theme chay bang code; cai xong thi
+                // bat/tat + xem truoc o the "Plugin cua toi".
+                inner.Children.Add(Tb("Gói dữ liệu cài thêm — bấm “Tải & cài” để cài vào máy; sau khi cài, bật/tắt và xem trước ở mục “Plugin của tôi” phía trên.", "faint"));
+            }
+            else
+            {
+                inner.Children.Add(enableRow);
+                foreach (var row in PluginConfigRows(it, state)) inner.Children.Add(row);
+            }
+            var modalBtns = new List<Control>();
+            if (it.InstallUrl != null)
+            {
+                // v3.18: chay thang duong cai tu link san co
+                // (ImportFromUrlAsync -> InstallFromZip ->
+                // FinishImport lam moi "Plugin cua toi" + toast
+                // thanh cong); that bai thi toast them o day vi
+                // FinishImport chi ghi dong trang thai.
+                modalBtns.Add(PrimaryBtn("Tải & cài", async () =>
+                {
+                    ClosePluginModal();
+                    bool ok = await ImportFromUrlAsync(it.InstallUrl);
+                    if (!ok) ShowToast("Cài plugin “" + it.Name + "” thất bại — xem dòng trạng thái ở mục “Thêm plugin thủ công”.");
+                }));
+            }
+            else
+            {
+                modalBtns.Add(PrimaryBtn("Xem trước", () =>
                 {
                     if (it.Cat == "boot") { ClosePluginModal(); PreviewPlugin(it); }
                     else ShowToast("Plugin đang ở trạng thái ý tưởng — chưa có bản xem trước thật.");
-                }),
-                GhostBtn("Đóng", () => ClosePluginModal()),
-            };
+                }));
+            }
+            modalBtns.Add(GhostBtn("Đóng", () => ClosePluginModal()));
             if (GreetingStyles.IsCustomId(it.Id))
                 modalBtns.Add(GhostBtn("Xoá plugin", () => { ClosePluginModal(); DeleteCustomPlugin(it); }));
             inner.Children.Add(H(10, modalBtns.ToArray()));

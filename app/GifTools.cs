@@ -203,16 +203,17 @@ namespace TienKeyboardStudio3
         }
     }
 
-    /// <summary>Danh muc GIF tich hop: 21 GIF thu vien + 16 hieu ung cong dong.</summary>
+    /// <summary>Danh muc GIF tich hop: 36 GIF thu vien (9 nhom) + 16 hieu ung cong dong.
+    /// v3.18: danh sach nay PHAI khop tung file voi Assets/Gifs/Library
+    /// tren dia — co unit test canh hai chieu, lech la do test.</summary>
     public static class GifCatalog
     {
         public static readonly (string Group, string Label, string[] Files)[] LibraryGroups =
         {
             ("NganHa", "Ngân hà", new[]
             {
-                "Galaxy-Loading-128.gif", "Tien-Galaxy-Pulse-128.gif", "Tien-Galaxy-Spiral-128.gif",
-                "Tien-Galaxy-Zoom-128.gif", "Tien-Nebula-Wave-128.gif", "Tien-Orbit-Planet-128.gif",
-                "Tien-Star-Warp-128.gif",
+                "Galaxy-Loading-128.gif", "Galaxy-Pulse-128.gif", "Galaxy-Spiral-128.gif",
+                "Nebula-Wave-128.gif", "Orbit-Planet-128.gif", "Star-Warp-128.gif",
             }),
             ("PixelGame", "Pixel & Game", new[]
             {
@@ -220,9 +221,32 @@ namespace TienKeyboardStudio3
             }),
             ("ThuGian", "Thư giãn", new[]
             {
-                "Coffee-Time-128.gif", "Fire-Flame-128.gif", "Moon-Night-128.gif", "Ocean-Sunset-128.gif",
-                "Rain-Night-128.gif", "Rocket-Launch-128.gif", "Tien-Galaxy-Tien-128.gif",
-                "Tien-Music-EQ-128.gif", "Tien-Name-Bounce-128.gif", "Vinyl-Spin-128.gif",
+                "Coffee-Time-128.gif", "Fire-Flame-128.gif", "Moon-Night-128.gif", "Music-EQ-128.gif",
+                "Ocean-Sunset-128.gif", "Rain-Night-128.gif", "Rocket-Launch-128.gif", "Vinyl-Spin-128.gif",
+            }),
+            ("KiemHiep", "Kiếm hiệp", new[]
+            {
+                "Sword-Slash-128.gif", "Bamboo-Leaves-128.gif", "Mist-Peaks-128.gif",
+            }),
+            ("TuTien", "Tu tiên", new[]
+            {
+                "Cloud-Isle-128.gif", "Spirit-Orb-128.gif", "Flying-Sword-128.gif",
+            }),
+            ("Anime", "Anime", new[]
+            {
+                "Sakura-Fall-128.gif", "Starry-Night-128.gif", "Moon-Waves-128.gif",
+            }),
+            ("VuTru", "Vũ trụ", new[]
+            {
+                "Nebula-Swirl-128.gif", "Planet-Ring-128.gif", "Comet-Trail-128.gif",
+            }),
+            ("CongNghe", "Công nghệ tương lai", new[]
+            {
+                "Hud-Rings-128.gif", "Circuit-Pulse-128.gif", "Cyber-Grid-128.gif",
+            }),
+            ("CoGiap", "Cơ giáp", new[]
+            {
+                "Mecha-Visor-128.gif", "Hex-Armor-128.gif", "Energy-Core-128.gif",
             }),
         };
 
